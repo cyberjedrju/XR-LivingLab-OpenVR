@@ -1,4 +1,5 @@
-[w   0.3] Desktop / Monitor
+[w   0.4] Desktop / Monitor
 [w   0.4] komnata / room: gallery.osgb (demo Vizard)
-[w   0.4] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=True
+[w   0.5] svet: зал затемнён вуалью; светильники над картинами
+[w   0.5] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=True
 [w   8.0] AUTOTEST DONE

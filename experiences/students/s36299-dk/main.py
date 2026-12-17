@@ -198,16 +198,63 @@ def box(size, pos, color, lighting=True, rot=None):
 gallery = viz.addChild('gallery.osgb')
 log('komnata / room: gallery.osgb (demo Vizard)')
 
-# Освещение как в демо, но приглушённое: в зале темно, картины видны сами
+# Освещение галереи: общий свет сильно приглушён (в зале темно), а над каждой
+# картиной — свой тёплый светильник (spotlight), направленный на картину.
 viz.MainView.getHeadLight().disable()
 sky_light = viz.addLight(euler=(0, 90, 0))
 sky_light.position(0, 0, -1, 0)
-sky_light.color(viz.WHITE)
-sky_light.ambient([0.30, 0.30, 0.38])
+sky_light.color([0.10, 0.11, 0.14])
+sky_light.ambient([0.045, 0.045, 0.06])
 
-# Лампа под потолком у входа (слегка «дышит»)
-LAMP_BASE = (0.95, 0.85, 0.62)
-lamp = box([1.7, 0.06, 0.12], [0, 2.50, 3.95], LAMP_BASE, lighting=False)
+# Светильники над картинами: (позиция светильника, цель — центр картины).
+# Координаты сняты лучами с реальной модели gallery.osgb.
+PICTURE_LIGHTS = [
+    # Правая стена (x = 4.80)
+    ((4.55, 2.95, 0.30), (4.80, 1.90, 0.30)),   # Магритт
+    ((4.55, 2.95, 2.40), (4.80, 1.90, 2.40)),   # Раждение Венеры
+    ((4.55, 2.95, 4.50), (4.80, 1.90, 4.50)),   # Уорхол, суп
+    ((4.55, 2.95, 6.60), (4.80, 1.90, 6.60)),   # Монна Лиза
+    # Левая стена (x = -4.90)
+    ((-4.65, 2.95, 0.30), (-4.90, 1.90, 0.30)), # Пикассо
+    ((-4.65, 2.95, 2.40), (-4.90, 1.90, 2.40)), # Дали, память
+    ((-4.65, 2.95, 4.85), (-4.90, 1.90, 4.85)), # Ван Гог
+    ((-4.65, 2.95, 6.95), (-4.90, 1.90, 6.95)), # Моне, Венеция
+    # Задняя стена (с угловыми участками)
+    ((-3.02, 2.95, 8.99), (-3.15, 1.90, 9.20)), # Крик
+    ((0.00, 2.95, 9.62), (0.00, 1.90, 9.87)),   # Звёздная ночь
+    ((3.03, 2.95, 8.88), (3.15, 1.90, 9.09)),   # Харинг, лучшие друзья
+]
+
+for _pos, _target in PICTURE_LIGHTS:
+    _sl = viz.addSpotLight(spread=38.0)
+    _sl.position(_pos[0], _pos[1], _pos[2])
+    _dx = _target[0] - _pos[0]
+    _dy = _target[1] - _pos[1]
+    _dz = _target[2] - _pos[2]
+    _len = math.sqrt(_dx * _dx + _dy * _dy + _dz * _dz)
+    _sl.direction(_dx / _len, _dy / _len, _dz / _len)
+    _sl.color([1.0, 0.93, 0.80])  # тёплый белый
+    # Видимый светильник над картиной: тёплая светящаяся планка.
+    # Аддитивное свечение и высокий порядок отрисовки — планка рисуется
+    # после вуали темноты и остаётся яркой на тёмном фоне зала.
+    _fx = vizshape.addBox([0.35, 0.05, 0.10])
+    _fx.setPosition(_pos)
+    _fx.disable([viz.LIGHTING, viz.INTERSECTION])
+    _fx.color([0.95, 0.80, 0.55])
+    _fx.blendFunc(viz.GL_ONE, viz.GL_ONE)
+    _fx.drawOrder(200)
+
+# Вуаль темноты: материалы модели gallery.osgb не реагируют на внешний свет
+# (она сама по себе яркая), поэтому весь зал затемняется экранной вуалью,
+# которая умножает картинку и делает зал темнее примерно вдвое.
+# Комната становится тёмной, картины остаются самыми светлыми объектами,
+# а светильники над ними светятся.
+veil = viz.addTexQuad(size=100, pos=[0, 0, 1], color=(0.50, 0.50, 0.56))
+veil.setReferenceFrame(viz.RF_EYE)
+veil.disable([viz.LIGHTING, viz.INTERSECTION, viz.DEPTH_TEST, viz.SHADOW_CASTING])
+veil.blendFunc(viz.GL_ZERO, viz.GL_SRC_COLOR)
+veil.drawOrder(100)
+log('svet: зал затемнён вуалью; светильники над картинами')
 
 # Пыль в воздухе (слегка мерцающие точки в зоне входа)
 DUST_N = 14
@@ -232,9 +279,6 @@ def update_dust(t):
         d['node'].setPosition([d['x'] + 0.10 * math.sin(0.13 * t + ph),
                                d['y'] + 0.12 * math.sin(0.09 * t + 2.0 * ph),
                                d['z'] + 0.08 * math.sin(0.11 * t + ph)])
-    # лампа «дышит»
-    breath = 1.0 + 0.06 * math.sin(0.9 * t)
-    lamp.color(LAMP_BASE[0] * breath, LAMP_BASE[1] * breath, LAMP_BASE[2] * breath)
 
 
 # --------------------------------------------------------------------------- #
@@ -248,10 +292,11 @@ def update_dust(t):
 BACK_OFFSET = 0.5  # метров назад от наблюдателя
 
 avatar = steve.Steve()
-avatar_rig = viz.Node()
+avatar_rig = viz.addGroup()
 viz.link(viz.MainView, avatar_rig)
-avatar_anchor = avatar_rig.addChild(viz.Node())
-avatar_anchor.setPosition([0, 0, BACK_OFFSET])
+avatar_anchor = viz.addGroup(parent=avatar_rig)
+# Взгляд в Vizard направлен в +Z, поэтому «назад от наблюдателя» — это −Z.
+avatar_anchor.setPosition([0, 0, -BACK_OFFSET])
 avatar.setTracker(avatar_anchor)
 avatar.disable(viz.INTERSECTION)
 
