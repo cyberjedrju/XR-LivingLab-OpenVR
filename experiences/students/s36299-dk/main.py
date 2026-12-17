@@ -9,10 +9,10 @@
 Витрина галереи: комната из официальной демо-сцены Vizard (gallery.osgb)
 с её девятью картинами. Картины галереи — экспонаты витрины.
 
-Управление:
-- W/A/S/D — ходьба (работает при любой раскладке клавиатуры, включая русскую).
-- Движение мыши — поворот взгляда (как в демо The Pit).
-- HOME — вернуться на стартовую точку, ESC — выход.
+Управление — полностью как в демо Vizard «The Pit»: W/A/S/D — ходьба
+(работает при любой раскладке клавиатуры, включая русскую), движение мыши —
+поворот взгляда, курсор скрыт. HOME — на стартовую точку, ESC — выход.
+Аватар Steve следует за взглядом и движением (как в The Pit).
 
 Запуск: Vizard 8 → F5.
 """
@@ -20,6 +20,7 @@
 import math
 import os
 import random as _random
+import steve
 import time
 
 import viz
@@ -109,12 +110,12 @@ mode = display[0]
 # Навигация (Desktop)
 # --------------------------------------------------------------------------- #
 
-# Навигация десктопа: W/A/S/D — ходьба, движение мыши — поворот взгляда.
-# Обработчик регистрируется во встроенном менеджере камеры Vizard
-# (viz.cam.setHandler), поэтому двигается MainView — реально отображаемый вид.
-# Клавиши сопоставляются с учётом русской раскладки (физические W/A/S/D
-# при языке РУС приходят как ц/ф/ы/в), поэтому ходьба работает при любом
-# языке ввода. Обзор — движение мыши без зажатых кнопок (как в демо The Pit).
+# Навигация — полностью паттерн дема The Pit:
+#   head_tracker = vizcam.addWalkNavigate() — скрытый вид-навигатор, которым
+#   управляют мышь и клавиши; MainView каждый кадр следует за ним (как
+#   PitTrackedFaller за head_tracker в pit.py). Курсор скрыт.
+# Отличие от демки одно: русская раскладка — физические W/A/S/D приходят
+# как ц/ф/ы/в, поэтому _checkKey вызывается с переведённым символом.
 _RU_WASD = {'\u0446': 'w', '\u0444': 'a', '\u044b': 's', '\u0432': 'd'}
 
 
@@ -130,18 +131,38 @@ class GalleryWalk(vizcam.WalkNavigate):
         self._checkKey(_RU_WASD.get(ch, ch), False)
 
 
-nav = None
+walk_view = None
 if mode == 'DESKTOP':
+    # Точно как vizcam.addCameraTracker, только с нашим GalleryWalk:
+    # отдельный скрытый вид + свой менеджер камер (AUTO_REGISTER выключен,
+    # как в фабриках vizcam, — иначе двойная обработка событий).
+    vizcam.AUTO_REGISTER = 0
+    walk_view = viz.addView()
+    walk_view.eyeheight(0)
     nav = GalleryWalk()
-    viz.cam.setHandler(nav)  # явная регистрация на случай авто-регистрации
+    man = vizcam.Manager(view=walk_view, handler=nav)
+    walk_view.addRemoveCallback(man.remove)
+    walk_view.camera = nav
+    walk_view.manager = man
+    walk_view.setPosition(VIEW_POS)
+    viz.mouse.setVisible(False)  # как в The Pit: курсор скрыт
+
+    # Паттерн The Pit: MainView следует за навигатором (позиция + поворот).
+    tracker_view = walk_view
+
+    def _follow_tracker():
+        viz.MainView.setPosition(tracker_view.getPosition())
+        viz.MainView.setQuat(tracker_view.getQuat())
+
+    vizact.ontimer(0, _follow_tracker)
     viz.MainView.setPosition(VIEW_POS)
 
 
 def home():
     """HOME — вернуться к входу в галерею: позиция и взгляд как в начале."""
-    if mode == 'DESKTOP':
-        viz.MainView.setPosition(VIEW_POS)
-        viz.MainView.setEuler([0, 0, 0])
+    if walk_view is not None:
+        walk_view.setPosition(VIEW_POS)
+        walk_view.setEuler([0, 0, 0])
 
 
 # --------------------------------------------------------------------------- #
@@ -214,6 +235,25 @@ def update_dust(t):
     # лампа «дышит»
     breath = 1.0 + 0.06 * math.sin(0.9 * t)
     lamp.color(LAMP_BASE[0] * breath, LAMP_BASE[1] * breath, LAMP_BASE[2] * breath)
+
+
+# --------------------------------------------------------------------------- #
+# Аватар (как в демо The Pit: steve.Steve, следует за MainView)
+# --------------------------------------------------------------------------- #
+
+# The Pit прикрепляет аватар точно к точке обзора — голова закрывает камеру.
+# Здесь тот же механизм, но аватар стоит немного ПОЗАДИ наблюдателя:
+# якорь-узел следует за MainView (viz.link), аватар следит за якорем.
+
+BACK_OFFSET = 0.5  # метров назад от наблюдателя
+
+avatar = steve.Steve()
+avatar_rig = viz.Node()
+viz.link(viz.MainView, avatar_rig)
+avatar_anchor = avatar_rig.addChild(viz.Node())
+avatar_anchor.setPosition([0, 0, BACK_OFFSET])
+avatar.setTracker(avatar_anchor)
+avatar.disable(viz.INTERSECTION)
 
 
 # --------------------------------------------------------------------------- #
