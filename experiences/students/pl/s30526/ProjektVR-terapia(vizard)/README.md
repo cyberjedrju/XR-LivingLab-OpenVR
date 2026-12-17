@@ -16,7 +16,7 @@ Sesja nie wymaga interakcji. Jedynym elementem sterowania jest menu ukryte za pl
 
 **Uważny, spowolniony oddech prowadzony przez obraz i dźwięk** (w duchu ćwiczeń uważności MBCT).
 
-Użytkownik nie dostaje instrukcji tekstowych. Rytm oddechu podpowiada cykl audiowizualny: co 10 s formy powoli się rozszerzają (chłodniejsze barwy, szersza przestrzeń dźwięku), a potem skupiają (cieplejsze barwy, pełniejszy bas). Daje to ok. 6 oddechów na minutę.
+Przed startem użytkownik widzi krótki panel z opisem sesji, jej celem (wyciszenie, uspokojenie), sugestią oddechu, sterowaniem i ostrzeżeniem. W trakcie sesji nie ma już tekstu. Rytm oddechu podpowiada cykl audiowizualny: co 10 s formy powoli się rozszerzają (chłodniejsze barwy, szersza przestrzeń dźwięku), a potem skupiają (cieplejsze barwy, pełniejszy bas). Daje to ok. 6 oddechów na minutę.
 
 ## 3. Cel psychologiczny
 
@@ -64,14 +64,16 @@ Formaty WMV i WAV wybrane, bo Vizard na Windowsie odtwarza je bez dodatkowych ko
 
 ## 7. Uruchomienie i sterowanie
 
-1. Otwórz `main.py` w Vizardzie i uruchom z tego folderu.
-2. **Start sesji:** Spacja albo przycisk *Start* w menu.
+1. Otwórz `main.py` w Vizardzie i uruchom z tego folderu. Jeśli działa SteamVR z goglami, skrypt sam je wykryje (moduł `openvr`); w przeciwnym razie uruchomi się w trybie monitora.
+2. Przed sesją pojawia się panel z instrukcją. **Start sesji:** patrz ok. 1,5 s na przycisk *Rozpocznij* albo naciśnij Spację.
 
 **Menu za plecami:** odwróć się o 180°. Przyciski: **Start, Pauza, Restart, Exit**. Wybór wzrokiem: patrz na przycisk ok. 1,5 s (napełnia się pasek). Celownik pojawia się tylko przy patrzeniu do tyłu.
 
-**Klawiatura (testy na monitorze):** Spacja = start/pauza, R = restart, Esc = wyjście.
+**Klawiatura:** Spacja = start/pauza, R = restart, C = wyśrodkuj obraz przed sobą, Esc = wyjście.
 
-Wideo jest wyświetlane na zakrzywionym ekranie (120° × 67,5°) przed użytkownikiem. Ekran podąża za pozycją głowy, ale nie za jej obrotem.
+**Rozglądanie się:** w goglach pełny obrót głowy (na boki, w górę i w dół). Na monitorze myszą, również w pionie (do ±85°).
+
+Wideo jest wyświetlane na zakrzywionym ekranie (90° × ok. 51°, promień 20 m) przed użytkownikiem. Ekran podąża za pozycją głowy, ale nie za jej obrotem.
 
 ## 8. Bezpieczeństwo i komfort
 
@@ -89,7 +91,7 @@ Wideo jest wyświetlane na zakrzywionym ekranie (120° × 67,5°) przed użytkow
 
 ## 10. Stan projektu i dalsze kroki
 
-**Gotowe:** środowisko z wideo i muzyką, menu za plecami (Start/Pauza/Restart/Exit), płynne wejście i wyjście dźwięku.
+**Gotowe:** środowisko z wideo i muzyką, panel z instrukcją przed startem, menu za plecami (Start/Pauza/Restart/Exit), płynne wejście i wyjście dźwięku, obsługa gogli przez OpenVR (pełny obrót głowy), ekran odsunięty dalej (20 m, 90°).
 
 **Do zrobienia:**
 - test w goglach VR,
