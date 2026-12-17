@@ -1,0 +1,22 @@
+Japoński Ogród i Żuraw Origami
+
+1. Opis środowiska 
+- Interaktywne środowisko VR na drewnianym pomoście nad stawem w japońskim stylu . Użytkownik składa papierowego żurawia origami, przeciągając kursor lub kontroler wzdłuż 5 linii zgięcia. Po złożeniu figurka ożywa, unosi się i macha skrzydłami.
+
+2. Aspekt biologiczny i psychologiczny
+- Biologia i psychofizjologia: Spokojna sceneria natury wspiera wyciszenie układu współczulnego (redukcję napięcia) i aktywację układu przywspółczulnego. Powolne prowadzenie ruchu wzdłuż linii angażuje koordynację wzrokowo-ruchową, stabilizując uwagę, oddech i tętno, a ożywienie figurki wzmacnia poczucie sprawczości (układ nagrody). Struktura sesji (`START` – baza, `TEST` – kolejne zgięcia, `END` – obserwacja efektu) pozwala mierzyć te zmiany w BIOPAC.
+- Psychologia (CBT i MBCT)
+  - CBT (aktywizacja behawioralna):Podział zadania na 5 małych, prostych kroków pomaga przełamać bierność – drobne działanie poprzedza pojawienie się motywacji i buduje zaangażowanie.
+  - MBCT (uważność i zakotwiczenie uwagi): Skupienie wzroku i ruchu na pojedynczej linii zgięcia ułatwia oderwanie się od gonitwy myśli i łagodny powrót uwagi do bieżącej czynności, bez presji i oceniania.
+
+3. Rola sztuki 
+Sztuka origami i estetyka ogrodu są głównym narzędziem ćwiczenia: płaska kartka symbolizuje stan wyjściowy, kolejne zgięcia obrazują efekt małych kroków użytkownika, a ożywiony ptak stanowi wizualne domknięcie procesu.
+
+4. Sterowanie / Controls
+- Lewy przycisk myszy (przeciągnięcie po linii) / Spacja / Trigger VR: kolejne zgięcie żurawia (`TEST`)
+- W, S, A, D: chodzenie po pomoście
+- Prawy przycisk myszy + ruch / Strzałki / Q, E: obracanie kamery
+- Enter / A (VR): start (`START`) | X / B (VR):koniec (`END`) | R: reset (`RESET`) | Home: kamera startowa
+
+5. Licencje i zasoby 
+- Kod własny, brak zewnętrznych plików

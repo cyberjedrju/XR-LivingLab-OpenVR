@@ -24,6 +24,8 @@ Co tydzień wykonaj commit i push do tej samej gałęzi projektu. W tym samym Pu
 
 Zobacz [24 propozycje środowisk](pomysly_na_srodowiska.md): realistyczne i wykraczające poza realizm.
 
+Wybierz także [ćwiczenie psychologiczne inspirowane CBT lub MBCT](katalog_cwiczen_psychologicznych.md) albo zaproponuj własny mechanizm.
+
 ## Kontrola techniczna
 
 Zmieniać wolno wyłącznie ścieżki w `experiences/students/<login-github-małymi-literami>/`. W Files changed sprawdzamy wszystkie zmiany i obie ścieżki przenoszonych plików. Kontrola zakresu nie uruchamia kodu studenta. [Instrukcja kontroli PR dla prowadzącego](kontrola_pr.md). Nie scalaj zgłoszenia, jeśli kontrola nie przeszła lub nie została wykonana; człowiek nadal musi sprawdzić ścieżki i kod. Przed scaleniem sprawdź najnowszy commit. Nieznany kod testuj na odpowiednio odizolowanym stanowisku bez sekretów ani danych uczestników.

@@ -23,6 +23,8 @@ Submit progress every week by pushing to your project branch and updating one dr
 
 [Environment ideas catalogue](../docs/en/environment_ideas.md)
 
+[Psychological exercises in VR – CBT and MBCT](../docs/en/psychological_exercises_catalogue.md)
+
 ## Detailed requirements
 
 - [Session 1 – setup and concept](../docs/en/session_01_requirements.md)

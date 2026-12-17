@@ -24,6 +24,8 @@ Every week: commit and push to the same project branch; comment in the same PR w
 
 See the [24 environment ideas](environment_ideas.md).
 
+Also choose a [CBT- or MBCT-inspired psychological exercise](psychological_exercises_catalogue.md) or propose your own mechanism.
+
 ## Technical review
 
 Only paths under `experiences/students/<lowercase-github-login>/` may change. In Files changed, review all changes and both paths of renames. No student code is executed as part of the scope check. [Instructor PR review guide](pr_review.md). Do not merge if the scope check fails or is missing; a human must still review changed paths and code. Check the latest head commit before merging. Test untrusted student code only on an appropriate isolated station without secrets or participant data.
