@@ -1,6 +1,11 @@
 # -*- coding: utf-8 -*-
 """XR Living Lab - minimal Vizard 8.3.1 starter / minimalny szablon.
 No external assets or BIOPAC required / Bez zewnetrznych zasobow i BIOPAC.
+
+Swietliki / Fireflies - modified by s35229, 2026.
+Based on the XR-LivingLab-OpenVR template (GPL-3.0). Original notices preserved.
+Cwiczenie nr 13 (CBT, aktywizacja behawioralna): maly pierwszy krok uruchamia dalszy ciag.
+Wszystkie elementy wizualne sa generowane kodem, brak zewnetrznych zasobow.
 """
 # Shared startup pattern / Wspolny schemat uruchomienia (WorldViz Vizard 8.3.1).
 import viz
@@ -301,6 +306,7 @@ build_extras()
 
 def spawn_meteor(now):
     # bardzo wolna, lagodna spadajaca gwiazda (3,5 s, bez blyskow)
+    play_note(7, 0.3)
     meteors.append({
         't0': now, 'dur': 3.5,
         'a0': random.uniform(-70, 70), 'e0': random.uniform(45, 70),
@@ -372,9 +378,313 @@ def extras_update(dt, now):
                                 b[1] + (1.0 - b[1]) * lv,
                                 b[2] + (0.85 - b[2]) * lv])
 
+# --- Dzwiek: generowany kodem (zadnych plikow audio, wiec brak problemow z prawami) ---
+import os
+import tempfile
+import wave
+import array
+
+SR = 22050
+LOOP_SECONDS = 8
+MASTER_VOLUME = 0.7        # ogolna glosnosc (0..1)
+AUDIO_DIR = os.path.join(tempfile.gettempdir(), 'swietliki_audio_v1')
+NOTE_FREQS = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.7, 1318.5]  # pentatonika
+sounds = {}
+notes = []
+audio_vol = {}
+audio_applied = {}
+muted = False
+last_note = 0.0
+TWO_PI = 6.283185307
+
+def write_wav(path, samples):
+    data = array.array('h', [int(max(-1.0, min(1.0, v)) * 30000) for v in samples])
+    w = wave.open(path, 'wb')
+    w.setnchannels(1)
+    w.setsampwidth(2)
+    w.setframerate(SR)
+    w.writeframes(data.tobytes())
+    w.close()
+
+def synth_crickets():
+    # swierszcze: krotkie serie impulsow ok. 4 kHz, okresy dzielace 8 s (petla bez szwu)
+    n = SR * LOOP_SECONDS
+    voices = [(4100, 0.8, 0.00), (4400, 1.0, 0.31), (4700, 1.6, 0.57), (4250, 2.0, 1.13)]
+    out = []
+    for i in range(n):
+        t = i / float(SR)
+        v = 0.0
+        for f, period, off in voices:
+            lt = (t + off) % period
+            if lt < 0.2:
+                pl = lt % 0.05
+                if pl < 0.03:
+                    v += math.sin(TWO_PI * f * t) * math.sin(math.pi * pl / 0.03) * 0.07
+        out.append(v)
+    return out
+
+def synth_wind():
+    # wiatr: przefiltrowany szum z powolnym falowaniem sily
+    rnd = random.Random(5)
+    n = SR * LOOP_SECONDS
+    xf = int(SR * 0.5)
+    y1 = y2 = 0.0
+    base = []
+    for i in range(n + xf):
+        x = rnd.uniform(-1, 1)
+        y1 += 0.025 * (x - y1)
+        y2 += 0.15 * (x - y2)
+        swell = 0.5 + 0.5 * math.sin(TWO_PI * 0.125 * i / float(SR))
+        base.append((y1 * 8.0 + y2 * 3.0 * swell) * 0.2)
+    out = base[:n]
+    for i in range(xf):          # plynne zapetlenie
+        w = i / float(xf)
+        out[i] = base[i] * w + base[n + i] * (1.0 - w)
+    return out
+
+def synth_pad():
+    # niski, spokojny podklad: "swiat sie budzi" (glosniejszy wraz z postepem)
+    n = SR * LOOP_SECONDS
+    freqs = [(110.0, .16), (110.25, .12), (165.0, .10), (220.0, .10), (330.0, .05)]
+    out = []
+    for i in range(n):
+        t = i / float(SR)
+        trem = 0.8 + 0.2 * math.sin(TWO_PI * 0.25 * t)
+        v = 0.0
+        for f, a in freqs:
+            v += a * math.sin(TWO_PI * f * t)
+        out.append(v * trem)
+    return out
+
+def synth_shimmer():
+    # delikatny blask dzwieku podczas rysowania
+    n = SR * LOOP_SECONDS
+    freqs = [523, 659, 784, 1047]
+    out = []
+    for i in range(n):
+        t = i / float(SR)
+        v = 0.0
+        for k, f in enumerate(freqs):
+            v += 0.08 * math.sin(TWO_PI * f * t) * (0.6 + 0.4 * math.sin(TWO_PI * 0.5 * t + k))
+        out.append(v)
+    return out
+
+def synth_note(f):
+    n = int(SR * 0.9)
+    out = []
+    for i in range(n):
+        t = i / float(SR)
+        env = min(1.0, t / 0.005) * math.exp(-t * 4.5)
+        v = (math.sin(TWO_PI * f * t) + 0.3 * math.sin(TWO_PI * 2 * f * t) * math.exp(-t * 2.5))
+        out.append(v * env * 0.35)
+    return out
+
+def make_sound(name, fn, loop):
+    path = os.path.join(AUDIO_DIR, name + '.wav')
+    if not os.path.exists(path):
+        write_wav(path, fn())
+    snd = viz.addAudio(path)
+    if loop:
+        try:
+            snd.loop(viz.ON)
+        except Exception:
+            snd.loop()
+        snd.volume(0.0)
+        snd.play()
+    return snd
+
+def build_audio():
+    try:
+        if not os.path.isdir(AUDIO_DIR):
+            os.makedirs(AUDIO_DIR)
+        for name, fn in [('crickets', synth_crickets), ('wind', synth_wind),
+                         ('pad', synth_pad), ('shimmer', synth_shimmer)]:
+            sounds[name] = make_sound(name, fn, True)
+        for k, f in enumerate(NOTE_FREQS):
+            notes.append(make_sound('note%d' % k, lambda f=f: synth_note(f), False))
+        print('Dzwiek gotowy / Audio ready:', AUDIO_DIR)
+    except Exception as exc:
+        print('Dzwiek pominiety / Audio skipped:', exc)
+
+build_audio()
+
+def play_note(i, vol=0.5):
+    global last_note
+    if muted or not notes:
+        return
+    now = viz.tick()
+    if now - last_note < 0.06:
+        return
+    last_note = now
+    try:
+        n = notes[max(0, min(i, len(notes) - 1))]
+        n.stop()
+        n.volume(vol * MASTER_VOLUME)
+        n.play()
+    except Exception:
+        pass
+
+def audio_update(dt, now):
+    if not sounds:
+        return
+    targets = {'crickets': 0.35, 'wind': 0.25,
+               'pad': 0.04 + 0.32 * awake,
+               'shimmer': 0.25 if drawing else 0.0}
+    for name, snd in sounds.items():
+        tv = 0.0 if muted else targets[name]
+        cur = audio_vol.get(name, 0.0)
+        cur += (tv - cur) * min(1.0, dt * 2.0)
+        audio_vol[name] = cur
+        if abs(cur - audio_applied.get(name, -1.0)) > 0.005:
+            audio_applied[name] = cur
+            try:
+                snd.volume(cur * MASTER_VOLUME)
+            except Exception:
+                pass
+
+def toggle_audio():
+    global muted
+    muted = not muted
+
+# --- Wiecej detali laki: wysoka trawa na wietrze, baldachy, glazy, drzewa, mgla, cmy ---
+DETAIL = 1.0               # gestosc detali (zmniejsz np. do 0.5, jesli program zwalnia)
+blades = []
+mist = []
+moths = []
+twinkle = []
+blade_timer = 0.0
+twinkle_timer = 0.0
+
+def build_meadow_details():
+    rnd = random.Random(2026)
+
+    def blob(radius, color, pos, scale=None, detail=8):
+        s = make_glow(radius, color, detail)
+        s.setPosition(pos)
+        if scale:
+            s.setScale(scale)
+        return s
+
+    # plamy roznych odcieni na ziemi (lamia plaska powierzchnie)
+    for _ in range(int(70 * DETAIL)):
+        r, a = rnd.uniform(1, 22), rnd.uniform(0, 6.28)
+        g = rnd.uniform(0.6, 1.5)
+        blob(1, [0.03 * g, 0.05 * g, 0.045 * g], [r * math.sin(a), 0.004, r * math.cos(a)],
+             scale=[rnd.uniform(0.8, 2.5), 0.01, rnd.uniform(0.8, 2.5)])
+
+    # glazy
+    for _ in range(9):
+        r, a = rnd.uniform(3, 10), rnd.uniform(0, 6.28)
+        sy = rnd.uniform(0.12, 0.3)
+        blob(1, [0.06, 0.065, 0.075], [r * math.sin(a), sy * 0.4, r * math.cos(a)],
+             scale=[rnd.uniform(0.25, 0.6), sy, rnd.uniform(0.2, 0.5)], detail=12)
+
+    # samotne drzewa na horyzoncie
+    try:
+        for t in range(3):
+            az = rnd.uniform(-70, 70) if t < 2 else rnd.uniform(110, 250)
+            d = rnd.uniform(13, 17)
+            x, z = d * math.sin(math.radians(az)), d * math.cos(math.radians(az))
+            trunk = vizshape.addCylinder(height=2.4, radius=0.12, slices=8)
+            trunk.disable(viz.LIGHTING)
+            trunk.color([0.015, 0.012, 0.012])
+            trunk.setPosition([x, 1.2, z])
+            for _ in range(6):
+                blob(rnd.uniform(0.8, 1.4), [0.01, 0.022, 0.018],
+                     [x + rnd.uniform(-0.8, 0.8), 2.6 + rnd.uniform(-0.3, 0.9), z + rnd.uniform(-0.8, 0.8)],
+                     scale=[1.0, 0.8, 1.0], detail=10)
+    except Exception as exc:
+        print('Drzewa pominiete / Trees skipped:', exc)
+
+    # wysoka trawa blisko kamery (wrazenie bycia w trawie), kolysze sie na wietrze
+    try:
+        for _ in range(int(500 * DETAIL)):
+            r, a = rnd.uniform(0.6, 4.5), rnd.uniform(0, 6.28)
+            gh = rnd.uniform(0.35, 0.75)
+            blade = vizshape.addCone(radius=0.012, height=gh, slices=4)
+            blade.disable(viz.LIGHTING)
+            g = rnd.uniform(0.06, 0.14)
+            blade.color([0.02, g, g * 0.6])
+            x, z = r * math.sin(a), r * math.cos(a)
+            blade.setPosition([x, gh / 2, z])
+            e = [rnd.uniform(0, 360), rnd.uniform(-10, 10), rnd.uniform(-10, 10)]
+            blade.setEuler(e)
+            blades.append({'node': blade, 'x': x, 'z': z, 'e': e})
+    except Exception as exc:
+        print('Wysoka trawa pominieta / Tall grass skipped:', exc)
+
+    # baldachy (jak trybula): lodyga i kopula drobnych bialych kwiatkow
+    try:
+        for _ in range(int(34 * DETAIL)):
+            r, a = rnd.uniform(2.0, 11), rnd.uniform(0, 6.28)
+            h = rnd.uniform(0.55, 0.95)
+            x, z = r * math.sin(a), r * math.cos(a)
+            stem = vizshape.addCylinder(height=h, radius=0.005, slices=5)
+            stem.disable(viz.LIGHTING)
+            stem.color([0.05, 0.14, 0.08])
+            stem.setPosition([x, h / 2, z])
+            for _k in range(9):
+                ox, oz = rnd.uniform(-0.05, 0.05), rnd.uniform(-0.05, 0.05)
+                dome = 0.03 * (1.0 - (ox * ox + oz * oz) / 0.005)
+                c = rnd.uniform(0.7, 0.9)
+                blob(0.012, [c, c + 0.03, min(1.0, c + 0.1)], [x + ox, h + max(0.0, dome), z + oz], detail=5)
+    except Exception as exc:
+        print('Baldachy pominiete / Umbels skipped:', exc)
+
+    # niska mgla dryfujaca nad laka
+    for _ in range(14):
+        r, a = rnd.uniform(3, 14), rnd.uniform(0, 6.28)
+        m = blob(1, [0.35, 0.42, 0.55], [r * math.sin(a), rnd.uniform(0.12, 0.3), r * math.cos(a)],
+                 scale=[rnd.uniform(3, 5), 0.18, rnd.uniform(3, 5)], detail=12)
+        m.alpha(0.05)
+        soft(m)
+        mist.append({'node': m, 'pos': m.getPosition(), 'ph': rnd.uniform(0, 6.28)})
+
+    # cmy lataja leniwie nad kwiatami
+    for _ in range(12):
+        node = make_glow(0.011, [0.7, 0.7, 0.6], 5)
+        moths.append({'node': node, 'c': [rnd.uniform(-5, 5), rnd.uniform(0.4, 1.2), rnd.uniform(2, 8)],
+                      'ph': rnd.uniform(0, 6.28), 'sp': rnd.uniform(0.25, 0.5), 'r': rnd.uniform(0.4, 0.9)})
+
+    # gwiazdy lagodnie migoca
+    for _ in range(100):
+        node = make_glow(rnd.uniform(0.03, 0.055), [1.0, 1.0, 1.0], 4)
+        node.setPosition(sky_point(rnd.uniform(0, 360), rnd.uniform(5, 80), 19.5))
+        twinkle.append({'node': node, 'base': rnd.uniform(0.6, 1.0),
+                        'ph': rnd.uniform(0, 6.28), 'sp': rnd.uniform(0.4, 1.0)})
+
+build_meadow_details()
+
+def details_update(dt, now):
+    global blade_timer, twinkle_timer
+    blade_timer -= dt
+    if blade_timer <= 0:
+        blade_timer = 0.05
+        for b in blades:
+            e = b['e']
+            b['node'].setEuler([e[0],
+                                e[1] + 7.0 * math.sin(now * 0.9 + b['x'] * 0.35 + b['z'] * 0.25),
+                                e[2] + 4.0 * math.sin(now * 0.7 + b['z'] * 0.3)])
+    twinkle_timer -= dt
+    if twinkle_timer <= 0:
+        twinkle_timer = 0.1
+        for s in twinkle:
+            v = s['base'] * (0.7 + 0.3 * math.sin(now * s['sp'] + s['ph']))
+            s['node'].color([v, v, min(1.0, v + 0.08)])
+    for m in mist:
+        p = m['pos']
+        m['node'].setPosition([p[0] + 0.8 * math.sin(now * 0.05 + m['ph']), p[1],
+                               p[2] + 0.5 * math.cos(now * 0.04 + m['ph'])])
+    for mo in moths:
+        t = now * mo['sp'] + mo['ph']
+        c = mo['c']
+        mo['node'].setPosition([c[0] + mo['r'] * math.sin(t),
+                                c[1] + 0.2 * math.sin(t * 1.7),
+                                c[2] + mo['r'] * math.cos(t * 0.8)])
+
 # --- Instrukcja na ekranie ---
 hint = viz.addText('PPM (przytrzymaj) i przesuwaj po swietlikach: zbieraj | LPM (przytrzymaj): rysuj\n'
-                   'swietliki usiada na liniach | R: od nowa | strzalki: rozgladanie | ESC: wyjscie',
+                   'swietliki usiada na liniach | R: od nowa | M: dzwiek | strzalki: rozgladanie | ESC: wyjscie',
                    viz.SCREEN)
 hint.setPosition([0.02, 0.96, 0])
 hint.setScale([0.25, 0.25, 0.25])
@@ -475,6 +785,7 @@ def on_collected(f):
     collected_count += 1
     combo = combo + 1 if now - last_collect < 2.0 else 1
     last_collect = now
+    play_note(min(combo - 1, 7), 0.5)   # nuty rosna przy szybkim zbieraniu
     # odpowiedz rosnie z kazdym krokiem i z szybkoscia dzialania
     size = 0.8 + 0.12 * min(collected_count, 15) + 0.12 * min(combo, 5)
     if now - last_ripple > 0.15:
@@ -489,6 +800,7 @@ def on_collected(f):
 
 def on_stroke_started():
     add_ripple(mouse_point(DRAW_DISTANCE), 0.6, 1.4)
+    play_note(2, 0.4)
     say('draw1', 'Swietliki ustawia sie na Twoich liniach. Rysuj, co chcesz.')
 
 def rewards_update(dt, now):
@@ -734,6 +1046,8 @@ def fireflies_update():
 
     extras_update(dt, now)
     rewards_update(dt, now)
+    details_update(dt, now)
+    audio_update(dt, now)
 
     # wygaszanie cienkiej linii (swietliki zostaja na swoich miejscach)
     while trail and now - trail[0][1] >= LINE_LIFETIME:
@@ -749,6 +1063,7 @@ vizact.onmousedown(viz.MOUSEBUTTON_RIGHT, on_right_down)
 vizact.onmouseup(viz.MOUSEBUTTON_RIGHT, on_right_up)
 vizact.onmouseup(viz.MOUSEBUTTON_LEFT, stop_drawing)
 vizact.onkeydown('r', clear_scene)
+vizact.onkeydown('m', toggle_audio)
 vizact.onupdate(0, fireflies_update)
 # ----------------------------------
 
