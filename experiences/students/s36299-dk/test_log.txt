@@ -1,5 +1,6 @@
-[w   0.4] Desktop / Monitor
-[w   0.4] komnata / room: gallery.osgb (demo Vizard)
-[w   0.5] svet: зал затемнён вуалью; светильники над картинами
+[w   0.3] Desktop / Monitor
+[w   0.3] nav: старт [0.0, 1.600000023841858, 0.6000000238418579]
+[w   0.3] room2: маленькая комната 6.0 x 5.0 x 2.8 м
+[w   0.5] svet2: светильников над холстами: 5
 [w   0.5] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=True
-[w   8.0] AUTOTEST DONE
+[w  45.0] AUTOTEST DONE
