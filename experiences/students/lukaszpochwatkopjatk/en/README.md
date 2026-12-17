@@ -8,13 +8,13 @@
 - Project title: Starry Night Behind the Mist of Thoughts (Gwiaździsta noc za mgłą myśli)
 - Original project URL: https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/tree/main/experiences/students/lukaszpochwatkopjatk
 - Code licence: GPL-3.0
-- Preferred citation: lukaszpochwatkoPJATK (2026). *Starry Night Behind the Mist of Thoughts* [VR experience, alpha 0.2]. XR Living Lab, IP PAN. https://github.com/gpVRLABippas/XR-LivingLab-OpenVR
-- Own contribution and prior work: the scene, thought-orb interaction, mist-revealing mechanic and session texts are original. *The Starry Night* (V. van Gogh, 1889) is in the public domain. The startup pattern (Desktop/VR choice), controller button handling and BIOPAC footer come from the [XR Living Lab template](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/tree/main/template); procedural geometry and message structure are inspired by [Leaves on a Stream](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/tree/main/examples/leaves_on_stream).
+- Preferred citation: lukaszpochwatkoPJATK (2026). *Starry Night Behind the Mist of Thoughts* [VR experience, beta 0.3]. XR Living Lab, IP PAN. https://github.com/gpVRLABippas/XR-LivingLab-OpenVR
+- Own contribution and prior work: the scene, thought-orb interaction, mist-revealing mechanic, sounds (synthesised by a script) and session texts are original. *The Starry Night* (V. van Gogh, 1889) is in the public domain. The startup pattern (Desktop/VR choice), controller button handling and BIOPAC footer come from the [XR Living Lab template](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/tree/main/template); procedural geometry and message structure are inspired by [Leaves on a Stream](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/tree/main/examples/leaves_on_stream).
 
 Authors retain copyright in their own contributions. See the [contribution and authorship rules](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/blob/main/en/CONTRIBUTING.md).
 
 ## Concept
-The participant stands at night in a meadow surrounded by forest. The sky in front of them is **Vincent van Gogh's *The Starry Night* (1889)**, hidden at first behind mist. When they notice a persistent thought, they "pull it out of their head" as a small orb of light and throw it into the sky. The orb flies into the mist, dissolves and disappears; the mist clears there in a soft round opening and reveals part of the painting. Thoughts leave, the artwork appears. In the last part of the session the remaining mist clears by itself and the participant mindfully views the whole painting.
+The participant stands at night in a meadow surrounded by forest. The sky in front of them is **Vincent van Gogh's *The Starry Night* (1889)**, hidden at first behind mist. The bottom edge of the painting sinks below the horizon and blends into the terrain, so the painting becomes the sky above the meadow rather than hanging in the air. When they notice a persistent thought, they "pull it out of their head" as a small orb of light and throw it into the sky. The orb flies into the mist, dissolves with a soft chime and disappears; the mist clears there in a soft round opening and reveals part of the painting. Thoughts leave, the artwork appears. In the last part of the session the remaining mist clears by itself and the participant mindfully views the whole painting.
 
 Exercise: cognitive defusion (as in Leaves on a Stream, more interactive) combined with exercises 1 "One minute with an artwork" and 5 "Return to the anchor" from the [CBT/MBCT catalogue](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/blob/main/docs/en/psychological_exercises_catalogue.md).
 
@@ -26,7 +26,7 @@ Exercise: cognitive defusion (as in Leaves on a Stream, more interactive) combin
 ## Artistic element and its function
 The participant **experiences an existing artwork** rather than creating one. *The Starry Night* is the material of the exercise: it is revealed fragment by fragment as thoughts are released, its swirling night sky, moon and cypress extend the meadow-and-forest scene, a chosen detail becomes the attention anchor, and the full painting is always revealed regardless of the number of thoughts (no judgement, no "failure").
 
-Planned (sessions 2–3): gentle night ambience and a dissolve sound from legally licensed sources, layered mist, short information about the work at the end.
+In the beta a single thought reveals a smaller fragment than in the alpha, so the painting opens more slowly and curiosity sustains the exercise.
 
 ## Scientific sources
 - Segal, Williams, Teasdale (2013). *Mindfulness-Based Cognitive Therapy for Depression* (2nd ed.).
@@ -34,8 +34,16 @@ Planned (sessions 2–3): gentle night ambience and a dissolve sound from legall
 - Bernstein et al. (2015). Decentering and related constructs. *Perspectives on Psychological Science, 10*(5), 599–617.
 - Mastandrea, Fagioli, Biasi (2019). Art and psychological well-being: Linking the brain to the aesthetic emotion. *Frontiers in Psychology, 10*, 739.
 
-## Procedure and duration
-Target ≈ 5 min (`SESSION_SECONDS = 300`): orientation (0–30 s), instruction (30–75 s), releasing thoughts and revealing the painting (75–225 s), mist clears by itself and "one minute with the artwork" (225–280 s), whole painting and return (280–300 s), then free viewing. The polished sequence is planned for session 3.
+## Session flow (≈ 5 minutes)
+`SESSION_SECONDS = 300`, stages `INTRO_SECONDS = 60`, `CLOSING_SECONDS = 60`. All texts (Polish) live in `teksty.py`.
+
+| Time | Stage | What the participant sees and does | Marker |
+|---|---|---|---|
+| before start | Waiting | Meadow, forest, misty sky, quiet night ambience; ENTER/A to start. | — |
+| 0:00–1:00 | **1. Introduction** | Welcome, pause/exit is always possible (0:00); you don't fight thoughts or name them (0:15); practice throw (0:32), short praise after the first throw. | 1 START |
+| 1:00–4:00 | **2. Exercise** | Releasing thoughts, each orb dissolves and reveals a fragment; prompts at 1:00, 1:45, 2:35, 3:20 (no right number of thoughts; if a thought returns, that's normal). | 11 EXERCISE_START, 10 per throw |
+| 4:00–5:00 | **3. Closing** | The remaining mist clears by itself (≈ 40 s); "one minute with the artwork": pick a detail and return to it (4:00); whole painting, feet on the floor, sounds of the room (4:35). | 12 CLOSING_START |
+| after 5:00 | End | Painting caption, free viewing; R restart, ESC exit. | 2 END |
 
 ## Desktop and VR controls
 
@@ -44,26 +52,49 @@ Target ≈ 5 min (`SESSION_SECONDS = 300`): orientation (0–30 s), instruction 
 | ENTER | A | Start |
 | SPACE hold and release | Trigger: hold near head, throw, release | Pull out a thought and throw it |
 | P | B | Pause / resume |
-| E | — | End session (reveals the whole painting) |
-| R | — | Abort and restart |
+| E | A (while paused) | **End now**: the painting is revealed, "ended early – that's fine" |
+| R | — | Abort and restart (initial state) |
 | H | — | Toggle text |
 | T | — | BIOPAC test marker |
 | Arrows, HOME | Head tracking | Look around, reset view |
 | ESC | — | Abort and exit |
 
+On the monitor a stylised hand rests in the lower-right corner; it rises under the orb while a thought is pulled out and flicks forward on the throw. In VR the hand follows the right controller and the throw direction comes from the hand motion.
+
+## Safe interruption and restart
+- **Pause (P/B):** session time stops, the world behind the text panel dims, ambience is lowered, voice-over pauses; the panel turns to face the participant (also in VR). Markers 13 PAUSE / 14 RESUME.
+- **End now (E, in VR: A while paused):** ends without judgement, all mist clears, the painting can still be viewed. Marker 4 ABORT (not END).
+- **Restart (R):** 4 ABORT if running, resets mist, orbs, timer, stage, practice throw, pause and voice-over, restores the view; marker 5 RESET.
+- **Exit (ESC):** 4 ABORT, drains the TTL queue and quits.
+
+## Sound
+All sounds are synthesised by `narzedzia/generuj_dzwieki.py` (Python 3 + numpy + scipy, fixed seed) into `assets/dzwieki/`: night ambience (wind in grass, crickets; daytime: wind and rare bird trills), a soft rising tone while pulling out a thought, a soft whoosh for the throw and a gentle chime when the orb dissolves. Volumes: `AMBIENT_VOLUME`, `EFFECTS_VOLUME`, `PAUSE_VOLUME`; `USE_SOUND = False` turns sound off.
+
+## Voice-over
+Work in progress. Each message has an id in `teksty.py`; if `assets/lektor/<id>.wav` exists it plays with the caption, once per session; pause stops it and resume does not repeat it. Recording script: [pl/SKRYPT_LEKTORA.md](../pl/SKRYPT_LEKTORA.md) (generated by `narzedzia/skrypt_lektora.py`; `--espeak` makes draft synthetic recordings for timing checks only). Final recordings are not ready yet.
+
+## Own paintings and time of day
+Work in progress. Put `.jpg`/`.png` files in `assets/wlasne/`; a file name ending in `_dzien` switches the scene to day (bright sky and mist, green meadow and forest, no stars or fireflies, daytime ambience), any other name means night. The aspect ratio is read from the file; with several paintings the program asks which one to show. Use only images you have rights to and list them in [ASSETS_LICENSE.md](ASSETS_LICENSE.md).
+
+## Painting blended into the terrain
+Work in progress. With `GROUND_BLEND = True` the bottom edge of the painting lies 1.5 m below the meadow at 45 m, the shader blends it into the horizon colour instead of the sky, and the low forest in front hides the seam. `GROUND_BLEND = False` restores the alpha layout. To do: terrain colour matched to the painting and hills leading into the painted landscape.
+
 ## Installation, Vizard version and dependencies
-WorldViz Vizard 8.3.1 on Windows. Open `main.py`, press F5, choose Desktop or VR (OpenXR). The only external file is `assets/gwiazdzista_noc.jpg`, loaded by relative path (see [ASSETS_LICENSE.md](ASSETS_LICENSE.md)); without it the scene runs with a plain sky.
+WorldViz Vizard 8.3.1 on Windows. Open `main.py`, press F5, choose Desktop or VR (OpenXR). Files are loaded by relative paths: the painting `assets/gwiazdzista_noc.jpg`, sounds in `assets/dzwieki/`, optionally `assets/lektor/` and `assets/wlasne/` (see [ASSETS_LICENSE.md](ASSETS_LICENSE.md)); `teksty.py` must sit next to `main.py`. Scripts in `narzedzia/` run with plain Python 3 and are not needed at runtime.
 
 ## EDA and HRV hypothesis
-Working hypothesis: lower EDA and higher HRV (RMSSD) in the final painting-viewing phase compared to the first minute. Throws are marked with `10 THOUGHT_RELEASED`. Markers: 1 START, 2 END, 3 TEST, 4 ABORT, 5 RESET, 10 THOUGHT_RELEASED.
+Working hypothesis: lower EDA and higher HRV (RMSSD) in the closing stage (12 CLOSING_START to 2 END) than in the introduction (1 START to 11 EXERCISE_START). Throws are marked with `10 THOUGHT_RELEASED`; pause periods (13–14) should be excluded. Markers: 1 START, 2 END, 3 TEST, 4 ABORT, 5 RESET, 10 THOUGHT_RELEASED, 11 EXERCISE_START, 12 CLOSING_START, 13 PAUSE, 14 RESUME.
 
 ## Tests and hardware
-- Desktop: NOT TESTED in Vizard (session logic checked outside Vizard with a mocked API: throws, revealing 32 spots, full 300 s, reset; mist shader compiles in WebGL). The same scene design was tested in a browser WebXR preview.
-- VR: NOT TESTED
+- Desktop: NOT TESTED in Vizard (no Windows workstation). Session logic checked outside Vizard with a mocked Vizard API, 8 scenarios all passing: full 300 s session with START → EXERCISE_START → CLOSING_START → END and all mist cleared; all stage messages; pause; end-now in pause (ABORT); restart compared against the initial state plus a second full session; ESC exit; voice-over; own paintings and day palette. The mist shader (night, day, terrain blend) was rendered in WebGL in a browser.
+- VR: NOT TESTED (OpenXR path, trigger, throw and controller-attached hand checked on the mock; hand rotation offset `HAND_VR_EULER` to be tuned in the headset)
 - BIOPAC: NOT TESTED (`MARKER_MODE = 'OFF'` by default)
 
 ## Safety and limitations
-No forced camera motion, no flicker, low-contrast night scene. The painting is always fully revealed. The mist is a GLSL shader on the painting surface; if it fails on a GPU, set `USE_SHADER_MIST = False` for simpler geometry mist. No thought content is entered or stored. Pause, abort and exit at any time. VR throwing needs free space around the participant. Not intended for traumatic content or self-guided exposure.
+No forced camera motion, no flicker, low-contrast night scene. The painting is always fully revealed. The mist is a GLSL shader on the painting surface; the beta uses a sin-free hash for the noise because the previous one produced sharp triangular artefacts on some renderers. If it fails on a GPU, set `USE_SHADER_MIST = False` for simpler geometry mist. Early ending is never presented as failure.
+
+## Known issues and plan before session 4
+First Vizard test on a monitor and on Quest 2 via Link (pause veil, hand, volumes, text legibility); recording the voice-over; finishing the terrain blend and daytime scenes; adjusting stage lengths after trials. No thought content is entered or stored. Pause, abort and exit at any time. VR throwing needs free space around the participant. Not intended for traumatic content or self-guided exposure.
 
 ## Assets and authorship
 See [ASSETS_LICENSE.md](ASSETS_LICENSE.md).

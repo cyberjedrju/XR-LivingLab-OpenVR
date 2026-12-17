@@ -8,26 +8,32 @@
 # session texts). Modified 2026-12: new night-meadow scene, thought orbs,
 # mist revealing a public-domain painting. Original copyright and GPL-3.0 notices of
 # XR Living Lab, IP PAN remain in force.
-"""Nocna łąka – Gwiaździsta noc za mgłą myśli – alfa 0.2 (WorldViz Vizard 8.3.1).
+"""Gwiaździsta noc za mgłą myśli – beta 0.3 (WorldViz Vizard 8.3.1).
 
 Uczestnik stoi nocą na łące otoczonej lasem. Niebo przed nim to obraz
 „Gwiaździsta noc” Vincenta van Gogha (1889, domena publiczna), zasnuty mgłą.
 Zauważoną myśl „wyciąga z głowy” jako kulę światła i rzuca w niebo. Kula
 rozpływa się w mgle i znika, a rozwiany obłok odsłania fragment obrazu.
-Pod koniec mgła rozwiewa się sama i uczestnik uważnie ogląda całe dzieło.
 Mechanizm: defuzja poznawcza (jak „Liście na strumieniu”) i przekierowanie
-uwagi z myśli na dzieło (MBCT, „Jedna minuta z dziełem”).
+uwagi z myśli na dzieło (MBCT, „Jedna minuta z dziełem”, „Powrót do kotwicy”).
 
-Obraz: assets/gwiazdzista_noc.jpg (pobierz według pl/INSTRUKCJA.md).
-Bez pliku scena działa, a niebo jest jednolicie granatowe.
+Sesja ok. 5 min w trzech etapach:
+  1. Wprowadzenie (0–60 s): instrukcja i próbny rzut.
+  2. Ćwiczenie (60–240 s): puszczanie myśli, każda odsłania fragment obrazu.
+  3. Zakończenie (240–300 s): mgła rozwiewa się sama, detal obrazu jako
+     kotwica uwagi, powrót do pokoju; potem swobodne oglądanie i wyjście.
+
+Obraz: assets/gwiazdzista_noc.jpg; własne obrazy: assets/wlasne/ (zob. INSTRUKCJA).
+Dźwięki: assets/dzwieki/ (syntezowane, narzedzia/generuj_dzwieki.py).
+Lektor (opcjonalny): assets/lektor/<id>.wav, teksty w teksty.py.
 Nie zapisuje treści myśli ani danych uczestnika.
 Prototyp badawczy, nie zwalidowana interwencja kliniczna.
 
 Desktop: ENTER start | przytrzymaj SPACJĘ: wyciągnij myśl, puść: rzuć |
-P pauza | E koniec | R od nowa | H napisy | strzałki rozglądanie |
+P pauza | E zakończ teraz | R od nowa | H napisy | strzałki rozglądanie |
 HOME widok | T znacznik testowy | ESC wyjście
-VR (Quest przez Link): A start | przytrzymaj spust przy głowie, wykonaj ruch
-rzutu i puść | B pauza | klawiatura dla operatora.
+VR (Quest przez Link): A start (w pauzie: zakończ teraz) | przytrzymaj spust
+przy głowie, wykonaj ruch rzutu i puść | B pauza | klawiatura dla operatora.
 """
 # Shared startup pattern / Wspolny schemat uruchomienia (WorldViz Vizard 8.3.1).
 import viz
@@ -116,35 +122,155 @@ class ControllerButtons:
 import math
 import os
 import random
+import struct
 import time
 import vizshape
+
+import teksty  # napisy i skrypt lektora (teksty.py obok main.py)
 
 # ----- KONFIGURACJA / CONFIGURATION -----
 MARKER_MODE = 'OFF'     # 'OFF', 'TTL', 'NDT'
 TTL_PORT = None         # Verified LPT I/O address / Sprawdzony adres LPT
 TTL_PULSE_SECONDS = 0.2 # Pulse width / Szerokosc impulsu
 TTL_GAP_SECONDS = 0.05  # Zero interval / Przerwa w stanie 0
-SESSION_SECONDS = 300.0 # Docelowo ok. 5 min; w alfie sekwencja jest robocza
+SESSION_SECONDS = 300.0 # Cała sesja: ok. 5 min
+INTRO_SECONDS = 60.0    # Etap 1 – wprowadzenie (instrukcja + próbny rzut)
+CLOSING_SECONDS = 60.0  # Etap 3 – zakończenie (mgła rozwiewa się sama, kotwica, powrót)
 SEED = 1107             # Inny seed = inny układ łąki, lasu i gwiazd tła
 EYE_HEIGHT = 1.55
-PAINTING_FILE = 'assets/gwiazdzista_noc.jpg'  # ścieżka względna do main.py
+# Obrazy. Domyślny: „Gwiaździsta noc”. Własne obrazy (.jpg/.png) wrzuć do
+# assets/wlasne/. Nazwa pliku kończąca się na _dzien (np. pole_dzien.jpg)
+# przełącza scenę na dzień, każda inna – na noc. Przy kilku obrazach program
+# na starcie pyta, który pokazać. Proporcje są odczytywane z pliku.
+PAINTINGS = [
+    dict(file='assets/gwiazdzista_noc.jpg', title='„Gwiaździsta noc”',
+         author='Vincent van Gogh', year='1889', time_of_day='noc', crop=0.012),
+]
+OWN_PAINTINGS_DIR = 'assets/wlasne'
 PAINTING_RADIUS = 45.0  # Odległość „nieba-obrazu” od uczestnika
-PAINTING_SPAN = 120.0   # Szerokość kątowa obrazu (stopnie)
-PAINTING_BOTTOM = 3.0   # Dolna krawędź obrazu (m) – chowa się za lasem
-PAINTING_ASPECT = 1.25  # Proporcje Gwiaździstej nocy (szer./wys.)
-PAINTING_CROP = 0.012   # Przycięcie jasnej krawędzi skanu (część szerokości/wysokości)
+PAINTING_SPAN = 120.0   # Szerokość kątowa obrazu (stopnie) dla proporcji ok. 5:4
+# Wtopienie obrazu w teren (eksperymentalne): dolna krawędź schodzi pod
+# horyzont i przechodzi w kolor terenu zamiast wisieć w powietrzu.
+GROUND_BLEND = True
+PAINTING_BOTTOM = -1.5 if GROUND_BLEND else 3.0  # Dolna krawędź obrazu (m)
 MIST_COLS, MIST_ROWS = 8, 4   # Siatka miejsc odsłanianych przez kolejne myśli
 USE_SHADER_MIST = True  # Miękka mgła w shaderze GLSL; False = prostsze obłoki z geometrii
-REVEAL_RADIUS = 0.21    # Promień odsłanianego miejsca (część wysokości obrazu)
+REVEAL_RADIUS = 0.15    # Promień odsłanianego miejsca (część wysokości obrazu); alfa: 0.21
 ALL_CLEAR_SECONDS = 4.0 # Czas rozwiania całej pozostałej mgły na końcu
 FLIGHT_SECONDS = 3.6    # Czas lotu kuli do mgły
 GATHER_SECONDS = 1.2    # Czas „wyciągania” myśli (wzrost kuli)
 CLEAR_SECONDS = 3.5     # Czas rozwiewania obłoku po dotarciu kuli
 RELEASE_COOLDOWN = 1.0
-ORB_COLOR = (0.95, 0.85, 0.55)
-REVEAL_PHASE = 0.75     # Od tej części sesji pozostała mgła rozwiewa się sama
-REVEAL_INTERVAL = 2.5   # Co ile sekund rozwiewa się kolejny obłok w tej fazie
+REVEAL_INTERVAL = 1.2   # Zakończenie: co ile sekund rozwiewa się kolejny obłok
+TRIAL_FEEDBACK_SECONDS = 6.0  # Jak długo widać pochwałę po próbnym rzucie
+# Dźwięk i lektor
+USE_SOUND = True
+SOUND_DIR = 'assets/dzwieki'
+AMBIENT_VOLUME = 0.55
+EFFECTS_VOLUME = 0.8
+PAUSE_VOLUME = 0.35     # Ambient w pauzie (część AMBIENT_VOLUME)
+USE_VOICE = True        # Lektor gra tylko, jeśli istnieją pliki assets/lektor/<id>.wav
+VOICE_DIR = 'assets/lektor'
+VOICE_VOLUME = 1.0
+SHOW_HAND = True        # Widoczna dłoń (VR: przy kontrolerze, monitor: prawy dolny róg)
+HAND_VR_EULER = [0, 0, 0]  # Korekta obrotu dłoni względem kontrolera (do ustawienia w goglach)
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
+
+# Paleta sceny zależnie od pory dnia obrazu.
+PALETTES = {
+    'noc': dict(clear=(0.015, 0.025, 0.07), sky_low=(0.10, 0.12, 0.22), sky_high=(0.015, 0.025, 0.07),
+                ground_center=(0.05, 0.10, 0.07), ground_edge=(0.02, 0.04, 0.04),
+                grass_base=(0.04, 0.09, 0.06), grass_tip=(0.18, 0.30, 0.30),
+                trunk=(0.05, 0.04, 0.035), tree_dark=(0.02, 0.05, 0.05), tree_lit=(0.07, 0.12, 0.15),
+                mist_low=(0.03, 0.04, 0.11), mist_high=(0.13, 0.15, 0.27), horizon=(0.03, 0.05, 0.07),
+                hand=(0.55, 0.60, 0.75), orb=(0.95, 0.85, 0.55),
+                stars=True, fireflies=True, ambient='ambient_noc.wav'),
+    'dzien': dict(clear=(0.55, 0.70, 0.88), sky_low=(0.82, 0.87, 0.92), sky_high=(0.48, 0.64, 0.86),
+                  ground_center=(0.30, 0.45, 0.20), ground_edge=(0.22, 0.34, 0.17),
+                  grass_base=(0.20, 0.34, 0.12), grass_tip=(0.52, 0.68, 0.30),
+                  trunk=(0.25, 0.18, 0.12), tree_dark=(0.10, 0.22, 0.12), tree_lit=(0.22, 0.38, 0.20),
+                  mist_low=(0.76, 0.79, 0.84), mist_high=(0.95, 0.96, 0.97), horizon=(0.30, 0.40, 0.25),
+                  hand=(0.85, 0.72, 0.62), orb=(1.0, 0.96, 0.80),
+                  stars=False, fireflies=False, ambient='ambient_dzien.wav'),
+}
+
+
+# ----- WYBÓR OBRAZU / PAINTING CHOICE -----
+def image_size(path):
+    """(szerokość, wysokość) pliku PNG lub JPEG bez dodatkowych bibliotek."""
+    try:
+        with open(path, 'rb') as f:
+            data = f.read()
+    except Exception:
+        return None
+    if data[:8] == b'\x89PNG\r\n\x1a\n':
+        return struct.unpack('>II', data[16:24])
+    if data[:2] == b'\xff\xd8':
+        i = 2
+        while i < len(data) - 9:
+            if data[i] != 0xFF:
+                i += 1
+                continue
+            m = data[i + 1]
+            if m in (0xD8, 0x01, 0xFF) or 0xD0 <= m <= 0xD7:
+                i += 1 if m == 0xFF else 2
+                continue
+            length = struct.unpack('>H', data[i + 2:i + 4])[0]
+            if m in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+                h, w = struct.unpack('>HH', data[i + 5:i + 9])
+                return (w, h)
+            i += 2 + length
+    return None
+
+
+def find_paintings():
+    found = [dict(p) for p in PAINTINGS if os.path.exists(os.path.join(PROJECT_DIR, p['file']))]
+    own = os.path.join(PROJECT_DIR, OWN_PAINTINGS_DIR)
+    if os.path.isdir(own):
+        for name in sorted(os.listdir(own)):
+            stem, ext = os.path.splitext(name)
+            if ext.lower() not in ('.jpg', '.jpeg', '.png'):
+                continue
+            tod = 'dzien' if stem.lower().endswith('_dzien') else 'noc'
+            for suffix in ('_dzien', '_noc'):
+                if stem.lower().endswith(suffix):
+                    stem = stem[:-len(suffix)]
+            found.append(dict(file=OWN_PAINTINGS_DIR + '/' + name, title='„%s”' % stem.replace('_', ' '),
+                              author='', year='', time_of_day=tod, crop=0.0))
+    for p in found:
+        size = image_size(os.path.join(PROJECT_DIR, p['file']))
+        p['aspect'] = float(size[0]) / size[1] if size and size[1] else 1.25
+    return found
+
+
+def choose_painting():
+    found = find_paintings()
+    if not found:
+        return dict(PAINTINGS[0], aspect=1.25)  # brak pliku: jednolite niebo
+    if len(found) == 1:
+        return found[0]
+    labels = ['%s (%s)' % (p['title'], 'dzień' if p['time_of_day'] == 'dzien' else 'noc') for p in found]
+    return found[vizinput.choose('Obraz / Painting', labels)]
+
+
+PAINTING = choose_painting()
+PAINTING_FILE = PAINTING['file']        # ścieżka względna do main.py
+PAINTING_ASPECT = PAINTING['aspect']    # szer./wys. (Gwiaździsta noc: 1879×1500)
+PAINTING_CROP = PAINTING.get('crop', 0.0)  # przycięcie jasnej krawędzi skanu
+PAINTING_SPAN = PAINTING_SPAN * min(1.0, PAINTING_ASPECT / 1.25)  # obrazy pionowe są węższe
+PALETTE = PALETTES.get(PAINTING['time_of_day'], PALETTES['noc'])
+ORB_COLOR = PALETTE['orb']
+
+
+def painting_label():
+    p = PAINTING
+    label = p['title']
+    if p.get('author'):
+        label += ' – ' + p['author']
+    if p.get('year'):
+        label += ' (%s)' % p['year']
+    return label
+
 
 display = start_display()
 mode = display[0]
@@ -207,20 +333,23 @@ def glow_sphere(radius, color, alpha):
 # ----- SCENA: NOCNA ŁĄKA / NIGHT MEADOW -----
 class NightMeadow(object):
     def __init__(self):
-        viz.clearcolor(0.015, 0.025, 0.07)
+        viz.clearcolor(*PALETTE['clear'])
         self._sky_gradient()
-        self._background_stars()
+        if PALETTE['stars']:
+            self._background_stars()
         self.painting = PaintedSky()
         self._ground_and_grass()
         self._forest()
-        self._fireflies()
+        self.flies = []
+        if PALETTE['fireflies']:
+            self._fireflies()
         self.time = 0.0
 
     def _sky_gradient(self):
         # Pas poświaty nad horyzontem: od granatu do koloru tła.
         tris = []
         n, r = 48, 95.0
-        low, high = (0.10, 0.12, 0.22), (0.015, 0.025, 0.07)
+        low, high = PALETTE['sky_low'], PALETTE['sky_high']
         for i in range(n):
             a, b = i * math.tau / n, (i + 1) * math.tau / n
             p = [(r * math.sin(a), -2, r * math.cos(a)), (r * math.sin(b), -2, r * math.cos(b)),
@@ -250,7 +379,7 @@ class NightMeadow(object):
     def _ground_and_grass(self):
         tris = []
         n = 64
-        center, edge = (0.05, 0.10, 0.07), (0.02, 0.04, 0.04)
+        center, edge = PALETTE['ground_center'], PALETTE['ground_edge']
         for i in range(n):
             a, b = i * math.tau / n, (i + 1) * math.tau / n
             tris += [((0, 0, 0), center),
@@ -268,8 +397,9 @@ class NightMeadow(object):
             lean = rng.uniform(-0.08, 0.08)
             rot = rng.uniform(0, math.pi)
             dx, dz = w * math.cos(rot), w * math.sin(rot)
-            base = (0.04, 0.09 + rng.uniform(0, .04), 0.06)
-            tip = (0.18, 0.30 + rng.uniform(0, .08), 0.30)
+            gb, gt = PALETTE['grass_base'], PALETTE['grass_tip']
+            base = (gb[0], gb[1] + rng.uniform(0, .04), gb[2])
+            tip = (gt[0], gt[1] + rng.uniform(0, .08), gt[2])
             blades += [((x - dx, 0.0, z - dz), base), ((x + dx, 0.0, z + dz), base),
                        ((x + lean, h, z + lean * .5), tip)]
         colored_layer(viz.TRIANGLES, blades)
@@ -292,15 +422,16 @@ class NightMeadow(object):
             h = rng.uniform(5.5, 11.0)
             if abs(math.degrees(math.atan2(x, z))) < PAINTING_SPAN * 0.5 + 5:
                 h *= 0.45  # niższy las przed obrazem, by go nie zasłaniał
-            trunk = (0.05, 0.04, 0.035)
+            trunk = PALETTE['trunk']
             w = 0.18
             tris += [((x - w, 0, z), trunk), ((x + w, 0, z), trunk), ((x, h * .4, z), trunk)]
             for layer in range(3):
                 base_y = h * (.22 + layer * .22)
                 rad = h * (.26 - layer * .06)
                 top = base_y + h * .38
-                dark = (0.02 + layer * .006, 0.05 + layer * .01, 0.05 + layer * .012)
-                lit = (0.07, 0.12, 0.15)
+                td = PALETTE['tree_dark']
+                dark = (td[0] + layer * .006, td[1] + layer * .01, td[2] + layer * .012)
+                lit = PALETTE['tree_lit']
                 for k in range(8):
                     p, q = k * math.tau / 8, (k + 1) * math.tau / 8
                     tris += [((x + rad * math.cos(p), base_y, z + rad * math.sin(p)), dark),
@@ -309,7 +440,6 @@ class NightMeadow(object):
         colored_layer(viz.TRIANGLES, tris)
 
     def _fireflies(self):
-        self.flies = []
         for i in range(22):
             node = glow_sphere(0.018, (0.85, 1.0, 0.55), 0.9)
             cx, cz = rng.uniform(-9, 9), rng.uniform(-9, 9)
@@ -349,8 +479,14 @@ uniform float clearAll;
 uniform float mistTime;
 uniform float revealRadius;
 uniform float crop;
+uniform float groundBlend;
+uniform vec3 skyColor;
+uniform vec3 mistLow;
+uniform vec3 mistHigh;
+uniform vec3 horizonColor;
 varying vec2 vUv;
-float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// Hash bez sin(): stabilny także na kartach z mniejszą precyzją sin() dla dużych argumentów.
+float h(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float n(vec2 p) {
     vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y);
@@ -384,10 +520,14 @@ void main()
         clr = max(clr, hole(vec2(u, 0.625), R[j].z, uv, edge));
         clr = max(clr, hole(vec2(u, 0.875), R[j].w, uv, edge));
     }
-    vec3 sky = vec3(0.015, 0.025, 0.07);
-    float b = min(min(uv.x, 1.0 - uv.x) * 1.25, min(uv.y, 1.0 - uv.y));
-    art = mix(sky, art, smoothstep(0.0, 0.3, b));
-    vec3 mist = mix(vec3(0.03, 0.04, 0.11), vec3(0.13, 0.15, 0.27), m) + art * 0.04;
+    // Odległość od krawędzi. Przy wtopieniu w teren dolna krawędź się nie liczy:
+    // obraz schodzi pod horyzont i przechodzi w kolor terenu, a nie w niebo.
+    float side = min(min(uv.x, 1.0 - uv.x) * 1.25, 1.0 - uv.y);
+    float b = mix(min(side, uv.y), side, groundBlend);
+    art = mix(skyColor, art, smoothstep(0.0, 0.3, b));
+    float ground = groundBlend * (1.0 - smoothstep(0.0, 0.09, uv.y + (edge - 0.5) * 0.03));
+    art = mix(art, horizonColor, ground * 0.85);
+    vec3 mist = mix(mistLow, mistHigh, m) + art * 0.04;
     float fade = smoothstep(0.0, 0.16 + 0.1 * edge, b) * (0.75 + 0.25 * m);
     float wob = fbm(q * 5.0 + 7.0);
     float artEdge = smoothstep(0.0, 0.22, b + (wob - 0.5) * 0.08);
@@ -421,7 +561,7 @@ class PaintedSky(object):
         cols, rows = 48, 16
         viz.startLayer(viz.TRIANGLES)
         if not self.loaded:
-            viz.vertexColor(0.05, 0.08, 0.18)
+            viz.vertexColor(*PALETTE['sky_low'])
         for i in range(cols):
             for j in range(rows):
                 quad = []
@@ -454,7 +594,12 @@ class PaintedSky(object):
                 self.u_time = viz.addUniformFloat('mistTime', 0.0)
                 extra = [viz.addUniformInt('paintTex', 0),
                          viz.addUniformFloat('revealRadius', REVEAL_RADIUS),
-                         viz.addUniformFloat('crop', PAINTING_CROP)]
+                         viz.addUniformFloat('crop', PAINTING_CROP),
+                         viz.addUniformFloat('groundBlend', 1.0 if GROUND_BLEND else 0.0),
+                         viz.addUniformFloat('skyColor', list(PALETTE['clear'])),
+                         viz.addUniformFloat('mistLow', list(PALETTE['mist_low'])),
+                         viz.addUniformFloat('mistHigh', list(PALETTE['mist_high'])),
+                         viz.addUniformFloat('horizonColor', list(PALETTE['horizon']))]
                 for u in self.u_rev + [self.u_all, self.u_time] + extra:
                     self.node.apply(u)
             except Exception as exc:
@@ -484,6 +629,7 @@ class ThoughtMist(object):
 
     def __init__(self, painting):
         self.painting = painting
+        self.on_arrive = None  # wywoływane, gdy kula dociera do mgły (dźwięk rozpłynięcia)
         self.holding = None
         self.flying = []
         self.sparks = []
@@ -510,11 +656,11 @@ class ThoughtMist(object):
                     a, b = k * math.tau / n, (k + 1) * math.tau / n
                     wob_a = 1.0 + 0.18 * math.sin(3 * a + i + j)
                     wob_b = 1.0 + 0.18 * math.sin(3 * b + i + j)
-                    center = (painting.point(cu, cv, r), (0.10, 0.12, 0.20))
+                    center = (painting.point(cu, cv, r), PALETTE['mist_high'])
                     pa = (painting.point(cu + du * wob_a * math.cos(a), cv + dv * wob_a * math.sin(a), r),
-                          (0.04, 0.05, 0.10))
+                          PALETTE['mist_low'])
                     pb = (painting.point(cu + du * wob_b * math.cos(b), cv + dv * wob_b * math.sin(b), r),
-                          (0.04, 0.05, 0.10))
+                          PALETTE['mist_low'])
                     tris += [center, pa, pb]
                 node = colored_layer(viz.TRIANGLES, tris)
                 node.alpha(0.97)
@@ -635,6 +781,8 @@ class ThoughtMist(object):
                     self._spark(pos)
             else:
                 # Myśl rozpływa się: rośnie, blednie i znika.
+                if h['fade'] == 0.0 and self.on_arrive is not None:
+                    self.on_arrive()
                 h['fade'] += dt / 1.6
                 k = min(1.0, h['fade'])
                 h['core'].alpha(1.0 - k)
@@ -753,60 +901,314 @@ class Rig(object):
         return fwd
 
 
+# ----- DŹWIĘK I LEKTOR / SOUND AND VOICE -----
+def wav_seconds(path):
+    try:
+        import wave
+        with wave.open(path, 'rb') as w:
+            return w.getnframes() / float(w.getframerate())
+    except Exception:
+        return 30.0  # nieznana długość: zakładamy, że nagranie jeszcze trwa
+
+
+class Sounds(object):
+    """Ambient w pętli i krótkie efekty. Brak pliku = cisza, bez błędu."""
+
+    def __init__(self):
+        self.items = {}
+        self.turn = {}
+        if not USE_SOUND:
+            return
+        files = [('ambient', PALETTE['ambient'], 1), ('gather', 'wyciaganie.wav', 1),
+                 ('throw', 'rzut.wav', 2), ('dissolve', 'rozplyniecie.wav', 3)]
+        for key, name, copies in files:
+            path = os.path.join(PROJECT_DIR, SOUND_DIR, name)
+            if not os.path.exists(path):
+                print('Brak dźwięku / Missing sound:', path)
+                continue
+            try:
+                # kilka kopii, by nakładające się rzuty nie ucinały sobie dźwięku
+                self.items[key] = [viz.addAudio(path) for i in range(copies)]
+                self.turn[key] = 0
+            except Exception as exc:
+                print('Sound load failed / Błąd dźwięku:', name, exc)
+        amb = self.items.get('ambient')
+        if amb:
+            try_call(amb[0].loop, viz.ON)
+            try_call(amb[0].volume, AMBIENT_VOLUME)
+            try_call(amb[0].play)
+
+    def play(self, key, volume=1.0):
+        group = self.items.get(key)
+        if not group:
+            return
+        s = group[self.turn[key] % len(group)]
+        self.turn[key] += 1
+        try_call(s.stop)
+        try_call(s.volume, volume * EFFECTS_VOLUME)
+        try_call(s.play)
+
+    def stop(self, key):
+        for s in self.items.get(key, []):
+            try_call(s.stop)
+
+    def duck(self, on):
+        """Ciszej w pauzie."""
+        amb = self.items.get('ambient')
+        if amb:
+            try_call(amb[0].volume, AMBIENT_VOLUME * (PAUSE_VOLUME if on else 1.0))
+
+
+class Voice(object):
+    """Lektor: odtwarza assets/lektor/<id>.wav, jeśli plik istnieje.
+    Każdy komunikat czyta raz na sesję (powrót z pauzy go nie powtarza)."""
+
+    def __init__(self):
+        self.current = None
+        self.cache = {}
+        self.said = set()
+        self.left = 0.0        # ile sekund nagrania zostało do końca
+        self.paused_mid = False
+        folder = os.path.join(PROJECT_DIR, VOICE_DIR)
+        self.enabled = USE_VOICE and os.path.isdir(folder)
+        if USE_VOICE and not self.enabled:
+            print('Lektor wyłączony: brak katalogu', folder)
+
+    def say(self, key):
+        if not self.enabled or key in teksty.NO_VOICE or key in self.said:
+            return
+        self.said.add(key)
+        path = os.path.join(PROJECT_DIR, VOICE_DIR, key + '.wav')
+        if not os.path.exists(path):
+            return
+        self.stop()
+        try:
+            if key not in self.cache:
+                self.cache[key] = viz.addAudio(path)
+            self.current = self.cache[key]
+            try_call(self.current.volume, VOICE_VOLUME)
+            self.current.play()
+            self.left = wav_seconds(path)
+        except Exception as exc:
+            print('Voice failed / Błąd lektora:', key, exc)
+            self.current = None
+
+    def stop(self):
+        if self.current is not None:
+            try_call(self.current.stop)
+        self.current = None
+        self.left = 0.0
+        self.paused_mid = False
+
+    def update(self, dt, paused):
+        if not paused:
+            self.left = max(0.0, self.left - dt)
+
+    def pause(self, on):
+        # Wstrzymuje tylko nagranie, które jeszcze trwa; skończonego nie wznawia od nowa.
+        if self.current is None:
+            return
+        if on and self.left > 0.0:
+            try_call(self.current.pause)
+            self.paused_mid = True
+        elif not on and self.paused_mid:
+            try_call(self.current.play)
+            self.paused_mid = False
+
+    def reset(self):
+        self.stop()
+        self.said = set()
+
+
+# ----- WIDOCZNA DŁOŃ / VISIBLE HAND -----
+class Hand(object):
+    """Stylizowana dłoń z prostych brył. VR: podąża za kontrolerem.
+    Monitor: spoczywa w prawym dolnym rogu widoku, przy „wyciąganiu” myśli
+    unosi się pod kulę, a przy rzucie wykonuje krótki ruch do przodu."""
+
+    def __init__(self, rig):
+        self.rig = rig
+        self.root = viz.addGroup()
+        self.parts = []
+        col = PALETTE['hand']
+        palm = vizshape.addBox(size=[0.075, 0.022, 0.085])
+        self._add(palm, [0, 0, 0], [0, 0, 0], col)
+        for x, length in ((-0.027, 0.058), (-0.009, 0.068), (0.009, 0.066), (0.027, 0.054)):
+            f = vizshape.addCylinder(height=length, radius=0.0085, axis=vizshape.AXIS_Z)
+            self._add(f, [x, 0.002, 0.0425 + length * 0.5], [0, 8, 0], col)
+        thumb = vizshape.addCylinder(height=0.05, radius=0.0095, axis=vizshape.AXIS_Z)
+        self._add(thumb, [-0.048, -0.004, 0.012], [-40, 0, 0], col)
+        self.flick = 0.0
+        self.lift = 0.0
+        self.link = None
+        if rig.mode == 'VR' and rig.grip is not None:
+            try:
+                self.link = viz.link(rig.grip, self.root)
+                self.link.preEuler(HAND_VR_EULER)
+            except Exception as exc:
+                print('Hand link failed / Błąd dłoni VR:', exc)
+                self.link = None
+        self.root.visible(SHOW_HAND and (rig.mode == 'DESKTOP' or self.link is not None))
+
+    def _add(self, node, pos, euler, col):
+        node.setParent(self.root)
+        node.setPosition(pos)
+        node.setEuler(euler)
+        node.color(col)
+        node.disable(viz.LIGHTING)
+        self.parts.append(node)
+
+    def throw(self):
+        self.flick = 0.35
+
+    def update(self, dt, orb_pos):
+        if self.link is not None or self.rig.mode != 'DESKTOP':
+            return
+        target = 1.0 if orb_pos is not None else 0.0
+        self.lift += (target - self.lift) * min(1.0, dt * 6.0)
+        self.flick = max(0.0, self.flick - dt)
+        fwd, yaw, elev = view_forward()
+        right = direction(yaw + 90, 0)
+        up = direction(yaw, elev + 90)
+        head = self.rig.head()
+        push = math.sin(math.pi * self.flick / 0.35) * 0.12 if self.flick > 0 else 0.0
+        rest = [head[i] + fwd[i] * (0.50 + push) + right[i] * 0.20 - up[i] * 0.15 for i in range(3)]
+        if orb_pos is not None:
+            under = [orb_pos[i] - up[i] * 0.045 for i in range(3)]
+            rest = lerp(rest, under, self.lift)
+        self.root.setPosition(rest)
+        self.root.setEuler([yaw, -elev + 25 - 30 * push, 0])
+
+    def reset(self):
+        self.flick = self.lift = 0.0
+
+
 # ----- DOŚWIADCZENIE / EXPERIENCE -----
 class Experience(object):
-    def __init__(self, rig, meadow, mist):
+    """Trzy etapy: wprowadzenie → ćwiczenie → zakończenie; pauza, przerwanie,
+    reset i znaczniki BIOPAC dla każdego przejścia."""
+
+    def __init__(self, rig, meadow, mist, sounds, voice, hand):
         self.rig, self.meadow, self.mist = rig, meadow, mist
-        self.running = self.paused = self.done = False
-        self.elapsed = 0.0
-        self.last_release = -100.0
-        self.feedback_until = -1.0
-        self.next_reveal = 0.0
-        self.was_held = False
+        self.sounds, self.voice, self.hand = sounds, voice, hand
+        self.mist.on_arrive = lambda: self.sounds.play('dissolve', 0.9)
         self.show_text = True
+        # Panel z napisami: obraca się przodem do uczestnika na starcie, w pauzie i na końcu.
+        self.panel = viz.addGroup()
         self.board = vizshape.addBox(size=[2.6, 0.78, 0.03])
+        self.board.setParent(self.panel)
         self.board.setPosition([0, 1.0, 3.6])
         self.board.setEuler([0, 12, 0])
         self.board.color([0.03, 0.05, 0.09])
         self.board.disable(viz.LIGHTING)
         self.board.alpha(0.75)
         self.text = viz.addText3D('')
+        self.text.setParent(self.panel)
         self.text.alignment(viz.ALIGN_CENTER_CENTER)
         self.text.setPosition([0, 1.07, 3.55])
         self.text.setEuler([0, 12, 0])
         self.text.setScale([0.068] * 3)
         self.text.color(0.86, 0.88, 0.95)
         self.text.disable(viz.LIGHTING)
-        self.hint = viz.addText3D('SPACJA/spust: przytrzymaj i puść   P/B: pauza   R: od nowa   H: napisy')
+        self.hint = viz.addText3D(teksty.HINT)
+        self.hint.setParent(self.panel)
         self.hint.alignment(viz.ALIGN_CENTER_CENTER)
         self.hint.setPosition([0, 0.75, 3.5])
         self.hint.setEuler([0, 12, 0])
         self.hint.setScale([0.04] * 3)
         self.hint.color(0.62, 0.68, 0.8)
         self.hint.disable(viz.LIGHTING)
-        self.last_message = None
+        # Zasłona pauzy: półprzezroczysta kula wokół głowy, rysowana na końcu,
+        # przyciemnia świat za panelem napisów (panel jest bliżej niż zasłona).
+        self.veil = vizshape.addSphere(radius=5.0, slices=24, stacks=16)
+        self.veil.color([0.0, 0.0, 0.02])
+        self.veil.disable(viz.LIGHTING)
+        self.veil.disable(viz.CULL_FACE)
+        self.veil.alpha(0.6)
+        try_call(self.veil.drawOrder, 100)
+        self.veil.visible(False)
+        self.last_key = None
+        self._clear_state()
         self.refresh()
+
+    def _clear_state(self):
+        self.running = self.paused = self.done = False
+        self.ended_early = False
+        self.stage = None
+        self.stage_start = 0.0
+        self.trial_done = False
+        self.elapsed = 0.0
+        self.last_release = -100.0
+        self.feedback_until = -1.0
+        self.feedback_key = 'rzut'
+        self.next_reveal = 0.0
+        self.was_held = False
+
+    # Etapy
+    @staticmethod
+    def stage_for(elapsed):
+        if elapsed < INTRO_SECONDS:
+            return 'intro'
+        if elapsed < SESSION_SECONDS - CLOSING_SECONDS:
+            return 'exercise'
+        return 'closing'
+
+    def face_user(self):
+        head = self.rig.head()
+        yaw = viz.MainView.getEuler()[0]
+        self.panel.setPosition([head[0], 0, head[2]])
+        self.panel.setEuler([yaw, 0, 0])
 
     # Akcje
     def start(self):
-        if not self.running and not closing:
-            self.mist.reset()
-            self.running, self.paused, self.done = True, False, False
-            self.elapsed, self.next_reveal = 0.0, 0.0
-            self.last_release = -100.0
-            marker(1, 'START')
+        if self.running or closing:
+            return
+        self.mist.reset()
+        self.voice.reset()
+        self._clear_state()
+        self.running = True
+        self.stage, self.stage_start = 'intro', 0.0
+        self.face_user()
+        marker(1, 'START')
+
+    def on_a(self):
+        """Przycisk A: start, a w pauzie – zakończenie."""
+        if self.paused:
+            self.stop_early()
+        elif not self.running:
+            self.start()
+
+    def _reveal_all(self):
+        self.mist.cancel_gather()
+        self.sounds.stop('gather')
+        for p in self.mist.remaining():
+            p['clearing'] = True
 
     def finish(self):
-        if self.running:
-            self.running = False
-            self.elapsed = SESSION_SECONDS
-            self.mist.cancel_gather()
-            for p in self.mist.remaining():
-                p['clearing'] = True
-            marker(2, 'END')
-            self.done = True
+        """Naturalny koniec po SESSION_SECONDS."""
+        if not self.running:
+            return
+        self.running = False
+        self.elapsed = SESSION_SECONDS
+        self._reveal_all()
+        marker(2, 'END')
+        self.done, self.stage = True, None
+        self.face_user()
+
+    def stop_early(self):
+        """Bezpieczne przerwanie przez uczestnika: obraz się odsłania, bez oceny."""
+        if not self.running:
+            return
+        self.running = False
+        self._set_paused(False, send=False)
+        self._reveal_all()
+        self.voice.stop()
+        marker(4, 'ABORT')
+        self.done, self.ended_early, self.stage = True, True, None
+        self.face_user()
 
     def abort(self):
+        """Przerwanie przy resecie lub wyjściu."""
         if self.running:
             self.running = False
             marker(4, 'ABORT')
@@ -815,22 +1217,39 @@ class Experience(object):
         if closing:
             return
         self.abort()
-        self.paused = self.done = False
-        self.elapsed = 0.0
+        self._set_paused(False, send=False)
+        self._clear_state()
+        self.voice.reset()
+        self.sounds.stop('gather')
         self.mist.reset()
         self.rig.home()
+        self.hand.reset()
+        self.face_user()
         marker(5, 'RESET')
+
+    def _set_paused(self, on, send=True):
+        if self.paused == on:
+            return
+        self.paused = on
+        self.veil.visible(on)
+        self.sounds.duck(on)
+        self.voice.pause(on)
+        if on:
+            self.mist.cancel_gather()
+            self.sounds.stop('gather')
+            self.face_user()
+        if send and on:
+            marker(13, 'PAUSE')
+        elif send:
+            marker(14, 'RESUME')
 
     def pause(self):
         if self.running:
-            self.paused = not self.paused
-            if self.paused:
-                self.mist.cancel_gather()
+            self._set_paused(not self.paused)
 
     def toggle_text(self):
         self.show_text = not self.show_text
-        for n in (self.board, self.text, self.hint):
-            n.visible(self.show_text)
+        self.panel.visible(self.show_text)
 
     # Pętla
     def handle_throw(self, dt):
@@ -839,62 +1258,74 @@ class Experience(object):
         cooled = self.elapsed - self.last_release >= RELEASE_COOLDOWN
         if held and not self.was_held and cooled:
             self.mist.begin_gather(self.rig.hand_position(0.0))
+            self.sounds.play('gather', 0.8)
         if held and self.mist.holding:
             k = self.mist.holding['held'] / GATHER_SECONDS
             self.mist.update_gather(self.rig.hand_position(k), dt)
         if not held and self.mist.holding:
+            self.sounds.stop('gather')
             if active and self.mist.throw(self.rig.head(), self.rig.throw_direction()):
                 self.last_release = self.elapsed
-                self.feedback_until = self.elapsed + 4.0
+                self.sounds.play('throw')
+                self.hand.throw()
                 marker(10, 'THOUGHT_RELEASED')
+                if self.stage == 'intro' and not self.trial_done:
+                    self.trial_done = True
+                    self.feedback_key = 'proba_ok'
+                    self.feedback_until = self.elapsed + TRIAL_FEEDBACK_SECONDS
+                elif self.stage != 'closing':
+                    self.feedback_key = 'rzut'
+                    self.feedback_until = self.elapsed + 4.0
             else:
                 self.mist.cancel_gather()
         self.was_held = held
 
     def refresh(self):
-        f = self.elapsed / max(1.0, SESSION_SECONDS)
         if self.done:
-            msg = ('To jest „Gwiaździsta noc” Vincenta van Gogha (1889).\n'
-                   'Myśli odeszły, obraz został. Możesz patrzeć dalej,\n'
-                   'jak długo chcesz. R – od nowa, ESC – wyjście.')
+            key = 'przerwano' if self.ended_early else 'koniec'
+            msg = teksty.STATES[key].format(obraz=painting_label())
         elif not self.running:
-            msg = ('Nocna łąka\nNiebo zasnuwa mgła. Stań lub usiądź wygodnie.\n'
-                   'Naciśnij ENTER lub A, gdy zechcesz zacząć.')
+            key = 'czekanie'
+            msg = teksty.STATES[key]
         elif self.paused:
-            msg = 'Pauza\nMożesz przerwać w dowolnym momencie.\nP lub B – powrót do ćwiczenia.'
+            key = 'pauza'
+            msg = teksty.STATES[key]
         elif self.elapsed < self.feedback_until:
-            msg = ('Myśl rozpływa się w mgle i znika.\nZobacz, co odsłoniło się na niebie.\n'
-                   'Nie musisz sprawdzać, czy myśl wróci.')
-        elif f < .10:
-            msg = 'Rozejrzyj się: łąka, las, zasnute niebo.\nOddychaj tak, jak jest Ci wygodnie.\nNie musisz niczego zmieniać.'
-        elif f < .25:
-            msg = ('Gdy zauważysz myśl, nie musisz jej nazywać.\nPrzytrzymaj SPACJĘ lub spust przy głowie,\n'
-                   'wyciągnij ją jak kulę światła i rzuć w niebo.')
-        elif f < .50:
-            msg = 'Za mgłą myśli jest obraz.\nKażda myśl, którą puszczasz, odsłania jego fragment.\nJeśli myśl wraca, możesz ją puścić ponownie.'
-        elif f < REVEAL_PHASE:
-            msg = 'Możesz puścić kolejną myśl albo tylko patrzeć\nna to, co już widać: kolory, ruch pociągnięć pędzla.\nNie ma właściwej liczby myśli.'
-        elif f < .93:
-            msg = 'Mgła sama się rozwiewa.\nWybierz jeden szczegół obrazu i przyjrzyj mu się.\nGdy uwaga odpłynie, łagodnie do niego wróć.'
+            key = self.feedback_key
+            msg = teksty.STATES[key]
         else:
-            msg = 'Popatrz teraz na cały obraz.\nZauważ też kontakt stóp z podłożem\ni dźwięki w swoim pokoju.'
-        if msg != self.last_message:
+            key, msg = teksty.stage_message(self.stage, self.elapsed - self.stage_start)
+        if key != self.last_key:
             self.text.message(msg)
-            self.last_message = msg
+            self.last_key = key
+            if self.running and not self.paused or self.done:
+                self.voice.say(key)
 
     def update(self, dt):
         self.rig.look(dt)
         self.meadow.update(dt)
+        self.veil.setPosition(self.rig.head())
+        self.voice.update(dt, self.paused)
         if not self.paused:
             self.mist.update(dt)
             if self.running:
                 self.elapsed = min(SESSION_SECONDS, self.elapsed + dt)
-                if self.elapsed >= REVEAL_PHASE * SESSION_SECONDS and self.elapsed >= self.next_reveal:
+                stage = self.stage_for(self.elapsed)
+                if stage != self.stage:
+                    self.stage, self.stage_start = stage, self.elapsed
+                    if stage == 'exercise':
+                        marker(11, 'EXERCISE_START')
+                    elif stage == 'closing':
+                        marker(12, 'CLOSING_START')
+                        self.next_reveal = self.elapsed
+                if self.stage == 'closing' and self.elapsed >= self.next_reveal:
                     self.mist.reveal_one()
                     self.next_reveal = self.elapsed + REVEAL_INTERVAL
                 if self.elapsed >= SESSION_SECONDS:
                     self.finish()
         self.handle_throw(dt)
+        holding = self.mist.holding
+        self.hand.update(dt, holding['pos'] if holding else None)
         self.refresh()
 
 
@@ -902,7 +1333,10 @@ closing = False
 rig = Rig(display)
 meadow = NightMeadow()
 mist = ThoughtMist(meadow.painting)
-experience = Experience(rig, meadow, mist)
+sounds = Sounds()
+voice = Voice()
+hand = Hand(rig)
+experience = Experience(rig, meadow, mist, sounds, voice, hand)
 
 
 # ----- BIOPAC FOOTER / STOPKA BIOPAC -----
@@ -1021,12 +1455,12 @@ def update():
 
 
 buttons = ControllerButtons(display, [
-    ('CONTROLLER_A_BUTTON', experience.start),
+    ('CONTROLLER_A_BUTTON', experience.on_a),
     ('CONTROLLER_B_BUTTON', experience.pause),
 ])
 vizact.onkeydown(viz.KEY_RETURN, experience.start)
 vizact.onkeydown('p', experience.pause)
-vizact.onkeydown('e', experience.finish)
+vizact.onkeydown('e', experience.stop_early)
 vizact.onkeydown('r', experience.reset)
 vizact.onkeydown('h', experience.toggle_text)
 vizact.onkeydown('t', test_marker)
@@ -1053,5 +1487,5 @@ def on_exit():
 vizact.onkeydown(viz.KEY_ESCAPE, request_exit)
 viz.callback(viz.EXIT_EVENT, on_exit)
 vizact.onupdate(0, update)
-print('Gwiazdzista noc za mgla mysli | alfa 0.2 | ' + mode)
-print('ENTER start | SPACJA (trzymaj/pusc) mysl | P pauza | E koniec | R od nowa | H napisy | T test | HOME widok | ESC wyjscie')
+print('Gwiazdzista noc za mgla mysli | beta 0.3 | ' + mode + ' | ' + PAINTING_FILE)
+print('ENTER start | SPACJA (trzymaj/pusc) mysl | P pauza | E zakoncz teraz | R od nowa | H napisy | T test | HOME widok | ESC wyjscie')
