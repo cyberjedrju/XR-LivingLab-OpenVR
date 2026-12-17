@@ -26,7 +26,7 @@ STAGE_NAME = {'intro': 'Wprowadzenie', 'exercise': 'Ćwiczenie', 'closing': 'Zak
 
 
 def time_of(key):
-    for k, stage, start, text in teksty.SEQUENCE:
+    for k, stage, start, _cond, text in teksty.SEQUENCE:
         if k == key:
             s = STAGE_START[stage] + start
             return '%d:%02d' % (s // 60, s % 60), STAGE_NAME[stage]

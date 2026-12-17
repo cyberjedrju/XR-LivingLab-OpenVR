@@ -40,10 +40,10 @@ In the beta a single thought reveals a smaller fragment than in the alpha, so th
 | Time | Stage | What the participant sees and does | Marker |
 |---|---|---|---|
 | before start | Waiting | Meadow, forest, misty sky, quiet night ambience; ENTER/A to start. | — |
-| 0:00–1:00 | **1. Introduction** | Welcome, pause/exit is always possible (0:00); you don't fight thoughts or name them (0:15); practice throw (0:32), short praise after the first throw. | 1 START |
+| 0:00–1:00 | **1. Introduction** | Welcome, pause/exit is always possible (0:00); from 0:09 the practice-throw instruction stays until the participant throws; then short praise and the rule: you don't have to name thoughts, just notice and let go. Further throws don't change the text. | 1 START |
 | 1:00–4:00 | **2. Exercise** | Releasing thoughts, each orb dissolves and reveals a fragment; prompts at 1:00, 1:45, 2:35, 3:20 (no right number of thoughts; if a thought returns, that's normal). | 11 EXERCISE_START, 10 per throw |
 | 4:00–5:00 | **3. Closing** | The remaining mist clears by itself (≈ 40 s); "one minute with the artwork": pick a detail and return to it (4:00); whole painting, feet on the floor, sounds of the room (4:35). | 12 CLOSING_START |
-| after 5:00 | End | Painting caption, free viewing; R restart, ESC exit. | 2 END |
+| after 5:00 | End | Painting caption, free viewing; R/A restart, ESC/B exit. | 2 END |
 
 ## Desktop and VR controls
 
@@ -51,13 +51,15 @@ In the beta a single thought reveals a smaller fragment than in the alpha, so th
 |---|---|---|
 | ENTER | A | Start |
 | SPACE hold and release | Trigger: hold near head, throw, release | Pull out a thought and throw it |
-| P | B | Pause / resume |
+| P | B (during the session) | Pause / resume |
 | E | A (while paused) | **End now**: the painting is revealed, "ended early – that's fine" |
-| R | — | Abort and restart (initial state) |
+| R | A (on the end screen) | Abort and restart (initial state) |
 | H | — | Toggle text |
 | T | — | BIOPAC test marker |
 | Arrows, HOME | Head tracking | Look around, reset view |
-| ESC | — | Abort and exit |
+| ESC | B (before start and on the end screen) | Abort and exit the program |
+
+A smaller line under the main text shows the controls for the current state, so the whole session (start, pause, end, exit) can be done alone in VR, without a keyboard or an operator.
 
 On the monitor a stylised hand rests in the lower-right corner; it rises under the orb while a thought is pulled out and flicks forward on the throw. In VR the hand follows the right controller and the throw direction comes from the hand motion.
 

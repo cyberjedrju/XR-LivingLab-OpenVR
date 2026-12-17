@@ -11,15 +11,15 @@ Bez pliku dany komunikat jest tylko napisem. Komunikaty „czekanie”, „pauza
 
 | Id (plik .wav) | Czas | Etap | Tekst |
 |---|---|---|---|
-| `wstep_1` | 0:00 | Wprowadzenie | Witaj na łące. Niebo przed Tobą zasnuwa mgła. W każdej chwili możesz zrobić pauzę albo wyjść. |
-| `wstep_2` | 0:15 | Wprowadzenie | W tym ćwiczeniu nie walczysz z myślami. Gdy zauważysz myśl, nie musisz jej nazywać ani nikomu zdradzać. Wystarczy ją zauważyć. |
-| `wstep_3` | 0:32 | Wprowadzenie | Spróbuj teraz: przytrzymaj SPACJĘ lub spust przy głowie, poczuj, jak myśl staje się kulą światła, a potem puść ją w niebo. |
+| `wstep_1` | 0:00 | Wprowadzenie | Witaj. Przed Tobą ok. 5 minut ćwiczenia. Niebo zasnuwa mgła – za nią ukryty jest obraz. W każdej chwili możesz zrobić pauzę albo wyjść. |
+| `wstep_2` | 0:09 | Wprowadzenie | Spróbuj: przytrzymaj spust przy głowie (na monitorze: SPACJĘ), zamachnij się i puść – myśl poleci w niebo jako kula światła. |
+| `proba_ok` | — | stan | Właśnie tak. Myśl odeszła, a na niebie coś się odsłoniło. |
+| `wstep_3` | 0:09 | Wprowadzenie | Tak będzie wyglądać ćwiczenie. Nie musisz nazywać myśli ani nikomu ich zdradzać. Wystarczy, że zauważysz myśl i ją puścisz. |
 | `cwiczenie_1` | 1:00 | Ćwiczenie | Ćwiczenie się zaczyna. Pozwól myślom przychodzić i odchodzić. Gdy jedna z nich się zatrzyma – wyciągnij ją i puść. |
 | `cwiczenie_2` | 1:45 | Ćwiczenie | Za mgłą myśli jest obraz. Każda myśl, którą puszczasz, odsłania jego fragment. |
 | `cwiczenie_3` | 2:35 | Ćwiczenie | Możesz puścić kolejną myśl albo tylko patrzeć na to, co już widać: kolory, ruch pociągnięć pędzla. Nie ma właściwej liczby myśli. |
 | `cwiczenie_4` | 3:20 | Ćwiczenie | Jeśli myśl wraca, to normalne. Możesz ją puścić jeszcze raz. Obraz zostaje na miejscu. |
 | `zakonczenie_1` | 4:00 | Zakończenie | Mgła sama się rozwiewa. Wybierz jeden szczegół obrazu i przyjrzyj mu się. Gdy uwaga odpłynie, łagodnie do niego wróć. |
 | `zakonczenie_2` | 4:35 | Zakończenie | Popatrz teraz na cały obraz. Zauważ kontakt stóp z podłożem i dźwięki w swoim pokoju. |
-| `proba_ok` | — | stan | Tak właśnie. Myśl odeszła, a na niebie coś się odsłoniło. Za chwilę zacznie się ćwiczenie. |
-| `koniec` | — | stan | To jest „Gwiaździsta noc” – Vincent van Gogh (1889). Myśli odeszły, obraz został. Możesz patrzeć dalej. R – od nowa, ESC – wyjście. |
-| `przerwano` | — | stan | Ćwiczenie zakończone wcześniej – to w porządku. To jest „Gwiaździsta noc” – Vincent van Gogh (1889). R – od nowa, ESC – wyjście. |
+| `koniec` | — | stan | To jest „Gwiaździsta noc” – Vincent van Gogh (1889). Myśli odeszły, obraz został. Możesz patrzeć dalej, jak długo chcesz. |
+| `przerwano` | — | stan | Ćwiczenie zakończone wcześniej – to w porządku. To jest „Gwiaździsta noc” – Vincent van Gogh (1889). Możesz jeszcze popatrzeć albo wyjść. |

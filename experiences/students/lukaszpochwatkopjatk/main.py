@@ -173,7 +173,10 @@ USE_VOICE = True        # Lektor gra tylko, jeśli istnieją pliki assets/lektor
 VOICE_DIR = 'assets/lektor'
 VOICE_VOLUME = 1.0
 SHOW_HAND = True        # Widoczna dłoń (VR: przy kontrolerze, monitor: prawy dolny róg)
-HAND_VR_EULER = [0, 0, 0]  # Korekta obrotu dłoni względem kontrolera (do ustawienia w goglach)
+# Korekta obrotu dłoni względem pozycji uchwytu kontrolera [yaw, pitch, roll].
+# Domyślnie dłoń wnętrzem do środka ciała, jak przy trzymaniu kontrolera.
+# NIESPRAWDZONE w goglach z Vizardem – w razie potrzeby zmień o ±90.
+HAND_VR_EULER = [0, 0, -90]
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # Paleta sceny zależnie od pory dnia obrazu.
@@ -1022,22 +1025,27 @@ class Voice(object):
 
 # ----- WIDOCZNA DŁOŃ / VISIBLE HAND -----
 class Hand(object):
-    """Stylizowana dłoń z prostych brył. VR: podąża za kontrolerem.
+    """Stylizowana dłoń z zaokrąglonych brył (kule i walce), lekko zgięte
+    palce, cieniowana światłem głowy. VR: podąża za uchwytem kontrolera.
     Monitor: spoczywa w prawym dolnym rogu widoku, przy „wyciąganiu” myśli
     unosi się pod kulę, a przy rzucie wykonuje krótki ruch do przodu."""
+
+    # (x, długość członu 1, długość członu 2, zgięcie w stopniach)
+    FINGERS = ((-0.026, 0.040, 0.030, 18), (-0.009, 0.046, 0.033, 14),
+               (0.009, 0.044, 0.031, 16), (0.025, 0.034, 0.026, 22))
 
     def __init__(self, rig):
         self.rig = rig
         self.root = viz.addGroup()
         self.parts = []
         col = PALETTE['hand']
-        palm = vizshape.addBox(size=[0.075, 0.022, 0.085])
-        self._add(palm, [0, 0, 0], [0, 0, 0], col)
-        for x, length in ((-0.027, 0.058), (-0.009, 0.068), (0.009, 0.066), (0.027, 0.054)):
-            f = vizshape.addCylinder(height=length, radius=0.0085, axis=vizshape.AXIS_Z)
-            self._add(f, [x, 0.002, 0.0425 + length * 0.5], [0, 8, 0], col)
-        thumb = vizshape.addCylinder(height=0.05, radius=0.0095, axis=vizshape.AXIS_Z)
-        self._add(thumb, [-0.048, -0.004, 0.012], [-40, 0, 0], col)
+        palm = vizshape.addSphere(radius=1.0, slices=20, stacks=14)
+        self._add(palm, self.root, [0, 0, 0], [0, 0, 0], col, scale=[0.043, 0.015, 0.050])
+        for x, l1, l2, bend in self.FINGERS:
+            self._segment(self.root, [x, 0.002, 0.040], [0, bend, 0], l1, 0.0085, col,
+                          child=(l2, 0.0078, bend * 1.3))
+        self._segment(self.root, [-0.040, -0.004, 0.006], [-48, 10, 0], 0.034, 0.0095, col,
+                      child=(0.028, 0.0088, 20))
         self.flick = 0.0
         self.lift = 0.0
         self.link = None
@@ -1050,12 +1058,30 @@ class Hand(object):
                 self.link = None
         self.root.visible(SHOW_HAND and (rig.mode == 'DESKTOP' or self.link is not None))
 
-    def _add(self, node, pos, euler, col):
-        node.setParent(self.root)
+    def _segment(self, parent, pos, euler, length, radius, col, child=None):
+        """Człon palca: walec z zaokrąglonymi końcami, zgięty w stawie."""
+        joint = viz.addGroup()
+        joint.setParent(parent)
+        joint.setPosition(pos)
+        joint.setEuler(euler)
+        body = vizshape.addCylinder(height=length, radius=radius, axis=vizshape.AXIS_Z, slices=14)
+        self._add(body, joint, [0, 0, length * 0.5], [0, 0, 0], col)
+        tip = vizshape.addSphere(radius=radius, slices=12, stacks=8)
+        self._add(tip, joint, [0, 0, length], [0, 0, 0], col)
+        base = vizshape.addSphere(radius=radius * 1.05, slices=12, stacks=8)
+        self._add(base, joint, [0, 0, 0], [0, 0, 0], col)
+        if child is not None:
+            l2, r2, bend2 = child
+            self._segment(joint, [0, 0, length], [0, bend2, 0], l2, r2, col)
+
+    def _add(self, node, parent, pos, euler, col, scale=None):
+        node.setParent(parent)
         node.setPosition(pos)
         node.setEuler(euler)
+        if scale is not None:
+            node.setScale(scale)
         node.color(col)
-        node.disable(viz.LIGHTING)
+        try_call(node.emissive, [c * 0.45 for c in col])  # widoczna także w ciemnej scenie
         self.parts.append(node)
 
     def throw(self):
@@ -1077,7 +1103,8 @@ class Hand(object):
             under = [orb_pos[i] - up[i] * 0.045 for i in range(3)]
             rest = lerp(rest, under, self.lift)
         self.root.setPosition(rest)
-        self.root.setEuler([yaw, -elev + 25 - 30 * push, 0])
+        # palce do przodu i lekko w górę, grzbiet dłoni zwrócony do patrzącego
+        self.root.setEuler([yaw - 12, -elev - 20 - 30 * push, -25])
 
     def reset(self):
         self.flick = self.lift = 0.0
@@ -1097,7 +1124,7 @@ class Experience(object):
         self.panel = viz.addGroup()
         self.board = vizshape.addBox(size=[2.6, 0.78, 0.03])
         self.board.setParent(self.panel)
-        self.board.setPosition([0, 1.0, 3.6])
+        self.board.setPosition([0, 1.3, 3.6])
         self.board.setEuler([0, 12, 0])
         self.board.color([0.03, 0.05, 0.09])
         self.board.disable(viz.LIGHTING)
@@ -1105,15 +1132,15 @@ class Experience(object):
         self.text = viz.addText3D('')
         self.text.setParent(self.panel)
         self.text.alignment(viz.ALIGN_CENTER_CENTER)
-        self.text.setPosition([0, 1.07, 3.55])
+        self.text.setPosition([0, 1.37, 3.55])
         self.text.setEuler([0, 12, 0])
         self.text.setScale([0.068] * 3)
         self.text.color(0.86, 0.88, 0.95)
         self.text.disable(viz.LIGHTING)
-        self.hint = viz.addText3D(teksty.HINT)
+        self.hint = viz.addText3D('')
         self.hint.setParent(self.panel)
         self.hint.alignment(viz.ALIGN_CENTER_CENTER)
-        self.hint.setPosition([0, 0.75, 3.5])
+        self.hint.setPosition([0, 1.02, 3.5])
         self.hint.setEuler([0, 12, 0])
         self.hint.setScale([0.04] * 3)
         self.hint.color(0.62, 0.68, 0.8)
@@ -1128,6 +1155,7 @@ class Experience(object):
         try_call(self.veil.drawOrder, 100)
         self.veil.visible(False)
         self.last_key = None
+        self.last_hint = None
         self._clear_state()
         self.refresh()
 
@@ -1141,6 +1169,7 @@ class Experience(object):
         self.last_release = -100.0
         self.feedback_until = -1.0
         self.feedback_key = 'rzut'
+        self.throw_feedback_shown = False  # „Myśl rozpływa się…” tylko po pierwszym rzucie w ćwiczeniu
         self.next_reveal = 0.0
         self.was_held = False
 
@@ -1156,7 +1185,8 @@ class Experience(object):
     def face_user(self):
         head = self.rig.head()
         yaw = viz.MainView.getEuler()[0]
-        self.panel.setPosition([head[0], 0, head[2]])
+        # Napis ok. 0,5 m poniżej oczu, także na siedząco; nigdy pod ziemią.
+        self.panel.setPosition([head[0], max(1.0, head[1]) - EYE_HEIGHT, head[2]])
         self.panel.setEuler([yaw, 0, 0])
 
     # Akcje
@@ -1172,11 +1202,21 @@ class Experience(object):
         marker(1, 'START')
 
     def on_a(self):
-        """Przycisk A: start, a w pauzie – zakończenie."""
+        """Przycisk A: start; w pauzie – zakończ teraz; na końcu – od nowa."""
         if self.paused:
             self.stop_early()
+        elif self.done:
+            self.reset()
         elif not self.running:
             self.start()
+
+    def on_b(self):
+        """Przycisk B: w trakcie – pauza/wznowienie; przed startem i na końcu –
+        wyjście z aplikacji, więc można skończyć bez klawiatury i bez operatora."""
+        if self.running:
+            self.pause()
+        else:
+            request_exit()
 
     def _reveal_all(self):
         self.mist.cancel_gather()
@@ -1273,7 +1313,9 @@ class Experience(object):
                     self.trial_done = True
                     self.feedback_key = 'proba_ok'
                     self.feedback_until = self.elapsed + TRIAL_FEEDBACK_SECONDS
-                elif self.stage != 'closing':
+                elif self.stage == 'exercise' and not self.throw_feedback_shown:
+                    # tylko raz: kolejne rzuty nie przełączają napisu w tę i z powrotem
+                    self.throw_feedback_shown = True
                     self.feedback_key = 'rzut'
                     self.feedback_until = self.elapsed + 4.0
             else:
@@ -1294,7 +1336,12 @@ class Experience(object):
             key = self.feedback_key
             msg = teksty.STATES[key]
         else:
-            key, msg = teksty.stage_message(self.stage, self.elapsed - self.stage_start)
+            key, msg = teksty.stage_message(self.stage, self.elapsed - self.stage_start, self.trial_done)
+        hint = teksty.HINTS['koniec' if self.done else 'czekanie' if not self.running
+                            else 'pauza' if self.paused else 'trwa']
+        if hint != self.last_hint:
+            self.hint.message(hint)
+            self.last_hint = hint
         if key != self.last_key:
             self.text.message(msg)
             self.last_key = key
@@ -1456,7 +1503,7 @@ def update():
 
 buttons = ControllerButtons(display, [
     ('CONTROLLER_A_BUTTON', experience.on_a),
-    ('CONTROLLER_B_BUTTON', experience.pause),
+    ('CONTROLLER_B_BUTTON', experience.on_b),
 ])
 vizact.onkeydown(viz.KEY_RETURN, experience.start)
 vizact.onkeydown('p', experience.pause)

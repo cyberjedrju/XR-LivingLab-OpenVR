@@ -46,10 +46,10 @@ Czas sesji: `SESSION_SECONDS = 300`, etapy: `INTRO_SECONDS = 60`, `CLOSING_SECON
 | Czas | Etap | Co widzi i robi uczestnik | Znacznik |
 |---|---|---|---|
 | przed startem | Oczekiwanie | Łąka, las, zasnute mgłą niebo, cichy ambient nocy. Napis: stań lub usiądź wygodnie, ENTER/A – start. | — |
-| 0:00–1:00 | **1. Wprowadzenie** | Powitanie i informacja, że w każdej chwili można zrobić pauzę lub wyjść (0:00). Zasada ćwiczenia: nie walczysz z myślami i nie musisz ich nazywać (0:15). Próbny rzut: przytrzymaj SPACJĘ/spust, puść (0:32); po pierwszym rzucie krótka pochwała. | 1 START |
+| 0:00–1:00 | **1. Wprowadzenie** | Powitanie: co uczestnik zobaczy i że w każdej chwili może zrobić pauzę lub wyjść (0:00). Od 0:09 instrukcja próbnego rzutu (przytrzymaj SPACJĘ/spust, zamachnij się, puść) – zostaje na ekranie, dopóki uczestnik nie rzuci. Po rzucie krótka pochwała, potem zasada ćwiczenia: nie musisz nazywać myśli, wystarczy ją zauważyć i puścić. Przy kolejnych rzutach napis się nie zmienia (komunikat „myśl rozpływa się w mgle” pojawia się tylko raz, przy pierwszym rzucie w ćwiczeniu). | 1 START |
 | 1:00–4:00 | **2. Ćwiczenie** | Puszczanie myśli: każda kula rozpływa się w mgle i odsłania fragment obrazu. Kolejne wskazówki: pozwól myślom przychodzić (1:00), za mgłą jest obraz (1:45), możesz tylko patrzeć, nie ma właściwej liczby myśli (2:35), jeśli myśl wraca, to normalne (3:20). | 11 EXERCISE_START, 10 przy każdym rzucie |
 | 4:00–5:00 | **3. Zakończenie** | Pozostała mgła rozwiewa się sama (ok. 40 s). „Jedna minuta z dziełem”: wybierz detal i wracaj do niego (4:00). Cały obraz, kontakt stóp z podłożem, dźwięki pokoju (4:35). | 12 CLOSING_START |
-| po 5:00 | Koniec | Podpis dzieła („To jest «Gwiaździsta noc» – Vincent van Gogh (1889)”), swobodne oglądanie. R – od nowa, ESC – wyjście. | 2 END |
+| po 5:00 | Koniec | Podpis dzieła („To jest «Gwiaździsta noc» – Vincent van Gogh (1889)”), swobodne oglądanie. R/A – od nowa, ESC/B – wyjście. | 2 END |
 
 ## Sterowanie w trybie desktop i VR
 
@@ -57,13 +57,15 @@ Czas sesji: `SESSION_SECONDS = 300`, etapy: `INTRO_SECONDS = 60`, `CLOSING_SECON
 |---|---|---|
 | ENTER | A | Rozpoczęcie sesji |
 | SPACJA – przytrzymaj, puść | Spust – przytrzymaj przy głowie, wykonaj rzut, puść | Wyciągnięcie myśli i rzut w niebo |
-| P | B | Pauza i wznowienie |
+| P | B (w trakcie) | Pauza i wznowienie |
 | E | A (w pauzie) | **Zakończ teraz**: obraz się odsłania, napis „zakończone wcześniej – to w porządku” |
-| R | — | Przerwanie i nowa sesja (stan początkowy) |
+| R | A (na ekranie końcowym) | Przerwanie i nowa sesja (stan początkowy) |
 | H | — | Napisy włącz/wyłącz (np. gdy gra lektor) |
 | T | — | Znacznik testowy BIOPAC |
 | Strzałki, HOME | Ruch głowy | Rozglądanie, przywrócenie widoku |
-| ESC | — | Przerwanie i wyjście |
+| ESC | B (przed startem i na ekranie końcowym) | Przerwanie i wyjście z programu |
+
+Pod głównym napisem jest osobna, mniejsza linia ze sterowaniem dla bieżącego stanu (np. w pauzie: wróć, zakończ teraz, wyjdź). Dzięki temu w VR całą sesję – start, pauzę, zakończenie i wyjście – da się przejść samodzielnie, bez klawiatury i bez operatora.
 
 Na monitorze w prawym dolnym rogu widać stylizowaną dłoń: przy „wyciąganiu” myśli unosi się pod kulę, a przy rzucie wykonuje krótki ruch do przodu. Rzut leci w stronę obłoku najbliższego kierunkowi patrzenia. W VR dłoń jest przypięta do prawego kontrolera, a kierunek rzutu wynika z ruchu ręki w chwili puszczenia spustu (przy słabym ruchu – kierunek patrzenia). W VR program najpierw wybiera przestrzeń LOCAL_FLOOR, więc obraz jest przed uczestnikiem po starcie; wyśrodkowanie: przytrzymaj przycisk Meta na kontrolerze.
 
@@ -71,7 +73,7 @@ Na monitorze w prawym dolnym rogu widać stylizowaną dłoń: przy „wyciągani
 - **Pauza (P/B):** czas sesji stoi, świat za panelem przyciemnia się, ambient cichnie, lektor się zatrzymuje. Panel z napisami obraca się przodem do uczestnika, także w VR. Znaczniki 13 PAUSE i 14 RESUME.
 - **Zakończ teraz (E, a w VR: A w pauzie):** sesja kończy się bez oceniania, cała mgła się rozwiewa, a uczestnik może jeszcze popatrzeć na obraz. Znacznik 4 ABORT (nie END).
 - **Od nowa (R):** przerywa sesję (4 ABORT, jeśli trwała), zeruje mgłę, kule, licznik czasu, etap, próbny rzut, pauzę i lektora, przywraca widok i wraca do ekranu oczekiwania. Znacznik 5 RESET.
-- **Wyjście (ESC):** 4 ABORT, opróżnienie kolejki impulsów TTL i zamknięcie programu.
+- **Wyjście (ESC, w VR: B przed startem lub po zakończeniu, np. pauza → A „zakończ teraz” → B):** 4 ABORT (jeśli sesja trwała), opróżnienie kolejki impulsów TTL i zamknięcie programu.
 
 ## Dźwięk
 Wszystkie dźwięki są syntezowane skryptem `narzedzia/generuj_dzwieki.py` (Python 3 + numpy + scipy; stałe ziarno losowe, więc wynik jest powtarzalny) i zapisane w `assets/dzwieki/`:

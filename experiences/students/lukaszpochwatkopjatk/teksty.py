@@ -14,68 +14,79 @@ Plik nie importuje modułów Vizarda, więc można go czytać zwykłym Pythonem.
 #   Wprowadzenie   0–60 s
 #   Ćwiczenie     60–240 s
 #   Zakończenie  240–300 s
-# Kolejność ma znaczenie: (identyfikator, etap, od której sekundy etapu, tekst).
+# (identyfikator, etap, od której sekundy etapu, warunek, tekst)
+# Warunek: None – zawsze; 'przed_proba' – dopóki uczestnik nie rzucił pierwszej
+# myśli; 'po_probie' – po pierwszym rzucie. Instrukcja rzutu zostaje więc na
+# ekranie, dopóki uczestnik jej nie wykona, i nie znika po upływie czasu.
 SEQUENCE = [
-    ('wstep_1', 'intro', 0,
-     'Witaj na łące.\nNiebo przed Tobą zasnuwa mgła.\n'
+    ('wstep_1', 'intro', 0, None,
+     'Witaj. Przed Tobą ok. 5 minut ćwiczenia.\nNiebo zasnuwa mgła – za nią ukryty jest obraz.\n'
      'W każdej chwili możesz zrobić pauzę albo wyjść.'),
-    ('wstep_2', 'intro', 15,
-     'W tym ćwiczeniu nie walczysz z myślami.\nGdy zauważysz myśl, nie musisz jej nazywać\n'
-     'ani nikomu zdradzać. Wystarczy ją zauważyć.'),
-    ('wstep_3', 'intro', 32,
-     'Spróbuj teraz: przytrzymaj SPACJĘ lub spust przy głowie,\n'
-     'poczuj, jak myśl staje się kulą światła,\na potem puść ją w niebo.'),
-    ('cwiczenie_1', 'exercise', 0,
+    ('wstep_2', 'intro', 9, 'przed_proba',
+     'Spróbuj: przytrzymaj spust przy głowie\n(na monitorze: SPACJĘ), zamachnij się\ni puść – myśl poleci w niebo jako kula światła.'),
+    ('wstep_3', 'intro', 9, 'po_probie',
+     'Tak będzie wyglądać ćwiczenie.\nNie musisz nazywać myśli ani nikomu ich zdradzać.\n'
+     'Wystarczy, że zauważysz myśl i ją puścisz.'),
+    ('cwiczenie_1', 'exercise', 0, None,
      'Ćwiczenie się zaczyna.\nPozwól myślom przychodzić i odchodzić.\n'
      'Gdy jedna z nich się zatrzyma – wyciągnij ją i puść.'),
-    ('cwiczenie_2', 'exercise', 45,
+    ('cwiczenie_2', 'exercise', 45, None,
      'Za mgłą myśli jest obraz.\nKażda myśl, którą puszczasz, odsłania jego fragment.'),
-    ('cwiczenie_3', 'exercise', 95,
+    ('cwiczenie_3', 'exercise', 95, None,
      'Możesz puścić kolejną myśl albo tylko patrzeć\n'
      'na to, co już widać: kolory, ruch pociągnięć pędzla.\nNie ma właściwej liczby myśli.'),
-    ('cwiczenie_4', 'exercise', 140,
+    ('cwiczenie_4', 'exercise', 140, None,
      'Jeśli myśl wraca, to normalne.\nMożesz ją puścić jeszcze raz.\nObraz zostaje na miejscu.'),
-    ('zakonczenie_1', 'closing', 0,
+    ('zakonczenie_1', 'closing', 0, None,
      'Mgła sama się rozwiewa.\nWybierz jeden szczegół obrazu i przyjrzyj mu się.\n'
      'Gdy uwaga odpłynie, łagodnie do niego wróć.'),
-    ('zakonczenie_2', 'closing', 35,
+    ('zakonczenie_2', 'closing', 35, None,
      'Popatrz teraz na cały obraz.\nZauważ kontakt stóp z podłożem\ni dźwięki w swoim pokoju.'),
 ]
 
 # Komunikaty stanu (poza osią czasu). {obraz} (tytuł – autor (rok)) wstawia main.py.
 STATES = {
-    'czekanie': ('Łąka\nNiebo zasnuwa mgła. Stań lub usiądź wygodnie.\n'
-                 'Naciśnij ENTER lub A, gdy zechcesz zacząć.'),
-    'pauza': ('Pauza\nMożesz tu zostać, ile chcesz.\n'
-              'P lub B – powrót   E lub A – zakończ teraz   ESC – wyjście'),
-    'rzut': ('Myśl rozpływa się w mgle i znika.\nZobacz, co odsłoniło się na niebie.\n'
-             'Nie musisz sprawdzać, czy myśl wróci.'),
-    'proba_ok': ('Tak właśnie.\nMyśl odeszła, a na niebie coś się odsłoniło.\n'
-                 'Za chwilę zacznie się ćwiczenie.'),
+    'czekanie': ('Łąka pod zamglonym niebem\nStań lub usiądź wygodnie.\n'
+                 'Gdy będziesz gotowy lub gotowa – zacznij.'),
+    'pauza': 'Pauza\nMożesz tu zostać, ile chcesz.\nĆwiczenie poczeka.',
+    'proba_ok': 'Właśnie tak.\nMyśl odeszła, a na niebie coś się odsłoniło.',
+    'rzut': 'Myśl rozpływa się w mgle i znika.\nZobacz, co odsłoniło się na niebie.',
     'koniec': ('To jest {obraz}.\nMyśli odeszły, obraz został.\n'
-               'Możesz patrzeć dalej. R – od nowa, ESC – wyjście.'),
+               'Możesz patrzeć dalej, jak długo chcesz.'),
     'przerwano': ('Ćwiczenie zakończone wcześniej – to w porządku.\n'
-                  'To jest {obraz}.\nR – od nowa, ESC – wyjście.'),
+                  'To jest {obraz}.\nMożesz jeszcze popatrzeć albo wyjść.'),
 }
 
-# Komunikaty, których lektor nie czyta (pojawiają się często lub są techniczne).
+# Komunikaty, których lektor nie czyta (techniczne albo bardzo krótkie).
 NO_VOICE = {'czekanie', 'pauza', 'rzut'}
 
-HINT = 'SPACJA/spust: przytrzymaj i puść   P/B: pauza   E: zakończ   R: od nowa   H: napisy'
+# Linia ze sterowaniem pod napisem – osobna i zależna od stanu, żeby główny
+# napis mówił, co robić, a nie którym klawiszem.
+HINTS = {
+    'czekanie': 'ENTER / A – start      ESC / B – wyjdź',
+    'trwa': 'SPACJA / spust: przytrzymaj i puść      P / B – pauza',
+    'pauza': 'P / B – wróć      E / A – zakończ teraz      ESC – wyjdź',
+    'koniec': 'R / A – od nowa      ESC / B – wyjdź',
+}
 
 
-def stage_message(stage, seconds_in_stage):
+def stage_message(stage, seconds_in_stage, trial_done=False):
     """Zwraca (identyfikator, tekst) komunikatu dla danego etapu i czasu."""
     current = None
-    for key, st, start, text in SEQUENCE:
-        if st == stage and seconds_in_stage >= start:
-            current = (key, text)
+    for key, st, start, cond, text in SEQUENCE:
+        if st != stage or seconds_in_stage < start:
+            continue
+        if (cond == 'przed_proba' and trial_done) or (cond == 'po_probie' and not trial_done):
+            continue
+        current = (key, text)
     return current
 
 
 def all_messages():
     """Wszystkie komunikaty w kolejności sesji: lista (id, tekst)."""
     out = [('czekanie', STATES['czekanie'])]
-    out += [(k, t) for k, s, a, t in SEQUENCE]
-    out += [(k, STATES[k]) for k in ('proba_ok', 'koniec', 'przerwano')]
+    out += [(k, t) for k, s, a, c, t in SEQUENCE[:2]]
+    out += [('proba_ok', STATES['proba_ok'])]
+    out += [(k, t) for k, s, a, c, t in SEQUENCE[2:]]
+    out += [(k, STATES[k]) for k in ('koniec', 'przerwano')]
     return out
