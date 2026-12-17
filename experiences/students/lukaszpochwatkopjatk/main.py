@@ -135,7 +135,7 @@ TTL_PULSE_SECONDS = 0.2 # Pulse width / Szerokosc impulsu
 TTL_GAP_SECONDS = 0.05  # Zero interval / Przerwa w stanie 0
 SESSION_SECONDS = 300.0 # Cała sesja: ok. 5 min
 INTRO_SECONDS = 60.0    # Etap 1 – wprowadzenie (instrukcja + próbny rzut)
-CLOSING_SECONDS = 60.0  # Etap 3 – zakończenie (mgła rozwiewa się sama, kotwica, powrót)
+CLOSING_SECONDS = 75.0  # Etap 3 – zakończenie (mgła rozwiewa się ok. 10 s, potem minuta uważności z obrazem)
 SEED = 1107             # Inny seed = inny układ łąki, lasu i gwiazd tła
 EYE_HEIGHT = 1.55
 # Obrazy. Domyślny: „Gwiaździsta noc”. Własne obrazy (.jpg/.png) wrzuć do
@@ -161,7 +161,7 @@ FLIGHT_SECONDS = 3.6    # Czas lotu kuli do mgły
 GATHER_SECONDS = 1.2    # Czas „wyciągania” myśli (wzrost kuli)
 CLEAR_SECONDS = 3.5     # Czas rozwiewania obłoku po dotarciu kuli
 RELEASE_COOLDOWN = 1.0
-REVEAL_INTERVAL = 1.2   # Zakończenie: co ile sekund rozwiewa się kolejny obłok
+REVEAL_INTERVAL = 0.3   # Zakończenie: co ile sekund rozwiewa się kolejny obłok (32 obłoki ≈ 10 s)
 TRIAL_FEEDBACK_SECONDS = 6.0  # Jak długo widać pochwałę po próbnym rzucie
 # Dźwięk i lektor
 USE_SOUND = True
@@ -258,6 +258,8 @@ def choose_painting():
 
 PAINTING = choose_painting()
 PAINTING_FILE = PAINTING['file']        # ścieżka względna do main.py
+# klucz opisu obrazu w teksty.CLOSING (nazwa pliku bez rozszerzenia)
+PAINTING_KEY = os.path.splitext(os.path.basename(PAINTING_FILE))[0]
 PAINTING_ASPECT = PAINTING['aspect']    # szer./wys. (Gwiaździsta noc: 1879×1500)
 PAINTING_CROP = PAINTING.get('crop', 0.0)  # przycięcie jasnej krawędzi skanu
 PAINTING_SPAN = PAINTING_SPAN * min(1.0, PAINTING_ASPECT / 1.25)  # obrazy pionowe są węższe
@@ -638,6 +640,7 @@ class ThoughtMist(object):
         self.sparks = []
         for i in range(60):
             s = glow_sphere(0.02, ORB_COLOR, 0.0)
+            try_call(s.drawOrder, 22)
             s.visible(False)
             self.sparks.append(dict(node=s, life=0.0))
         self.spark_i = 0
@@ -697,6 +700,9 @@ class ThoughtMist(object):
         if self.holding is None:
             core = glow_sphere(0.045, ORB_COLOR, 1.0)
             halo = glow_sphere(0.11, ORB_COLOR, 0.28)
+            # rysowane po obrazie (drawOrder 10), inaczej poświata ginie pod nim
+            try_call(core.drawOrder, 20)
+            try_call(halo.drawOrder, 21)
             for n in (core, halo):
                 n.setPosition(pos)
                 n.setScale([0.05] * 3)
@@ -1336,7 +1342,8 @@ class Experience(object):
             key = self.feedback_key
             msg = teksty.STATES[key]
         else:
-            key, msg = teksty.stage_message(self.stage, self.elapsed - self.stage_start, self.trial_done)
+            key, msg = teksty.stage_message(self.stage, self.elapsed - self.stage_start, self.trial_done,
+                                            PAINTING_KEY)
         hint = teksty.HINTS['koniec' if self.done else 'czekanie' if not self.running
                             else 'pauza' if self.paused else 'trwa']
         if hint != self.last_hint:

@@ -19,7 +19,16 @@ Bez pliku dany komunikat jest tylko napisem. Komunikaty „czekanie”, „pauza
 | `cwiczenie_2` | 1:45 | Ćwiczenie | Za mgłą myśli jest obraz. Każda myśl, którą puszczasz, odsłania jego fragment. |
 | `cwiczenie_3` | 2:35 | Ćwiczenie | Możesz puścić kolejną myśl albo tylko patrzeć na to, co już widać: kolory, ruch pociągnięć pędzla. Nie ma właściwej liczby myśli. |
 | `cwiczenie_4` | 3:20 | Ćwiczenie | Jeśli myśl wraca, to normalne. Możesz ją puścić jeszcze raz. Obraz zostaje na miejscu. |
-| `zakonczenie_1` | 4:00 | Zakończenie | Mgła sama się rozwiewa. Wybierz jeden szczegół obrazu i przyjrzyj mu się. Gdy uwaga odpłynie, łagodnie do niego wróć. |
-| `zakonczenie_2` | 4:35 | Zakończenie | Popatrz teraz na cały obraz. Zauważ kontakt stóp z podłożem i dźwięki w swoim pokoju. |
+| `zakonczenie_1` | 3:45 | Zakończenie („Gwiaździsta noc”) | Mgła się rozwiewa. Obraz jest już cały. Nie musisz już nic robić. Weź spokojny oddech. |
+| `zakonczenie_2` | 3:55 | Zakończenie („Gwiaździsta noc”) | Spójrz w lewo, na ciemny cyprys. Wznosi się jak płomień od ziemi aż po niebo. Przesuń wzrok powoli od jego podstawy po czubek. |
+| `zakonczenie_3` | 4:07 | Zakończenie („Gwiaździsta noc”) | Teraz środek nieba – wielki wir. Podążaj wzrokiem za jego liniami, bez pośpiechu. Niech oddech płynie w swoim tempie. |
+| `zakonczenie_4` | 4:19 | Zakończenie („Gwiaździsta noc”) | Po prawej, wysoko – pomarańczowy sierp księżyca w żółtej poświacie. Wokół gwiazdy, każda w swoim kręgu światła. Wybierz jedną i przyjrzyj się jej. |
+| `zakonczenie_5` | 4:31 | Zakończenie („Gwiaździsta noc”) | Zejdź wzrokiem w dół, do śpiącego miasteczka. Świecące okna, wieża kościoła, łagodne wzgórza. Niebo nad nim wiruje, a ono trwa spokojnie. |
+| `zakonczenie_6` | 4:43 | Zakończenie („Gwiaździsta noc”) | Popatrz jeszcze raz na cały obraz. Zauważ kontakt stóp z podłożem i dźwięki w swoim pokoju. |
 | `koniec` | — | stan | To jest „Gwiaździsta noc” – Vincent van Gogh (1889). Myśli odeszły, obraz został. Możesz patrzeć dalej, jak długo chcesz. |
 | `przerwano` | — | stan | Ćwiczenie zakończone wcześniej – to w porządku. To jest „Gwiaździsta noc” – Vincent van Gogh (1889). Możesz jeszcze popatrzeć albo wyjść. |
+| `zakonczenie_ogolne_1` | 3:45 | Zakończenie (własny obraz bez opisu) | Mgła się rozwiewa. Obraz jest już cały. Nie musisz już nic robić. Weź spokojny oddech. |
+| `zakonczenie_ogolne_2` | 3:55 | Zakończenie (własny obraz bez opisu) | Znajdź najjaśniejsze miejsce obrazu. Zatrzymaj na nim wzrok przez kilka oddechów. |
+| `zakonczenie_ogolne_3` | 4:09 | Zakończenie (własny obraz bez opisu) | Teraz najciemniejsze miejsce. Zauważ, jak kolory przechodzą jeden w drugi. |
+| `zakonczenie_ogolne_4` | 4:23 | Zakończenie (własny obraz bez opisu) | Poszukaj linii albo kształtu, który prowadzi wzrok. Podążaj za nim powoli, bez pośpiechu. |
+| `zakonczenie_ogolne_5` | 4:39 | Zakończenie (własny obraz bez opisu) | Popatrz jeszcze raz na cały obraz. Zauważ kontakt stóp z podłożem i dźwięki w swoim pokoju. |

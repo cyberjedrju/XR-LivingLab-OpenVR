@@ -41,8 +41,8 @@ In the beta a single thought reveals a smaller fragment than in the alpha, so th
 |---|---|---|---|
 | before start | Waiting | Meadow, forest, misty sky, quiet night ambience; ENTER/A to start. | — |
 | 0:00–1:00 | **1. Introduction** | Welcome, pause/exit is always possible (0:00); from 0:09 the practice-throw instruction stays until the participant throws; then short praise and the rule: you don't have to name thoughts, just notice and let go. Further throws don't change the text. | 1 START |
-| 1:00–4:00 | **2. Exercise** | Releasing thoughts, each orb dissolves and reveals a fragment; prompts at 1:00, 1:45, 2:35, 3:20 (no right number of thoughts; if a thought returns, that's normal). | 11 EXERCISE_START, 10 per throw |
-| 4:00–5:00 | **3. Closing** | The remaining mist clears by itself (≈ 40 s); "one minute with the artwork": pick a detail and return to it (4:00); whole painting, feet on the floor, sounds of the room (4:35). | 12 CLOSING_START |
+| 1:00–3:45 | **2. Exercise** | Releasing thoughts, each orb dissolves and reveals a fragment; prompts at 1:00, 1:45, 2:35, 3:20 (no right number of thoughts; if a thought returns, that's normal). | 11 EXERCISE_START, 10 per throw |
+| 3:45–5:00 | **3. Closing** | The remaining mist clears by itself (≈ 10 s), then a one-minute mindfulness exercise with the painting: the text guides the gaze through its parts – the cypress on the left, the swirl in the middle of the sky, the moon and stars, the sleeping village under the moving sky – and ends with the whole painting, feet on the floor and the sounds of the room. Own paintings without a description get a generic version. Texts: `teksty.CLOSING`, keyed by the painting file name. | 12 CLOSING_START |
 | after 5:00 | End | Painting caption, free viewing; R/A restart, ESC/B exit. | 2 END |
 
 ## Desktop and VR controls

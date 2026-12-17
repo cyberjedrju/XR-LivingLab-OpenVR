@@ -12,8 +12,8 @@ Plik nie importuje modułów Vizarda, więc można go czytać zwykłym Pythonem.
 
 # Etapy sesji (sekundy od startu, przy SESSION_SECONDS = 300):
 #   Wprowadzenie   0–60 s
-#   Ćwiczenie     60–240 s
-#   Zakończenie  240–300 s
+#   Ćwiczenie     60–225 s
+#   Zakończenie  225–300 s (mgła rozwiewa się ok. 10 s, potem minuta uważności z obrazem)
 # (identyfikator, etap, od której sekundy etapu, warunek, tekst)
 # Warunek: None – zawsze; 'przed_proba' – dopóki uczestnik nie rzucił pierwszej
 # myśli; 'po_probie' – po pierwszym rzucie. Instrukcja rzutu zostaje więc na
@@ -37,12 +37,45 @@ SEQUENCE = [
      'na to, co już widać: kolory, ruch pociągnięć pędzla.\nNie ma właściwej liczby myśli.'),
     ('cwiczenie_4', 'exercise', 140, None,
      'Jeśli myśl wraca, to normalne.\nMożesz ją puścić jeszcze raz.\nObraz zostaje na miejscu.'),
-    ('zakonczenie_1', 'closing', 0, None,
-     'Mgła sama się rozwiewa.\nWybierz jeden szczegół obrazu i przyjrzyj mu się.\n'
-     'Gdy uwaga odpłynie, łagodnie do niego wróć.'),
-    ('zakonczenie_2', 'closing', 35, None,
-     'Popatrz teraz na cały obraz.\nZauważ kontakt stóp z podłożem\ni dźwięki w swoim pokoju.'),
 ]
+
+# Etap 3: minutowe ćwiczenie uważności z odsłoniętym obrazem. Opis prowadzi
+# wzrok po konkretnych częściach dzieła, więc zależy od obrazu (klucz = nazwa
+# pliku bez rozszerzenia). Dla własnych obrazów bez opisu – wersja ogólna.
+# (identyfikator, od której sekundy etapu, tekst)
+CLOSING = {
+    'gwiazdzista_noc': [
+        ('zakonczenie_1', 0,
+         'Mgła się rozwiewa. Obraz jest już cały.\nNie musisz już nic robić. Weź spokojny oddech.'),
+        ('zakonczenie_2', 10,
+         'Spójrz w lewo, na ciemny cyprys.\nWznosi się jak płomień od ziemi aż po niebo.\nPrzesuń wzrok powoli od jego podstawy po czubek.'),
+        ('zakonczenie_3', 22,
+         'Teraz środek nieba – wielki wir.\nPodążaj wzrokiem za jego liniami, bez pośpiechu.\nNiech oddech płynie w swoim tempie.'),
+        ('zakonczenie_4', 34,
+         'Po prawej, wysoko – pomarańczowy sierp księżyca w żółtej poświacie.\nWokół gwiazdy, każda w swoim kręgu światła.\nWybierz jedną i przyjrzyj się jej.'),
+        ('zakonczenie_5', 46,
+         'Zejdź wzrokiem w dół, do śpiącego miasteczka.\nŚwiecące okna, wieża kościoła, łagodne wzgórza.\nNiebo nad nim wiruje, a ono trwa spokojnie.'),
+        ('zakonczenie_6', 58,
+         'Popatrz jeszcze raz na cały obraz.\nZauważ kontakt stóp z podłożem\ni dźwięki w swoim pokoju.'),
+    ],
+    None: [
+        ('zakonczenie_ogolne_1', 0,
+         'Mgła się rozwiewa. Obraz jest już cały.\nNie musisz już nic robić. Weź spokojny oddech.'),
+        ('zakonczenie_ogolne_2', 10,
+         'Znajdź najjaśniejsze miejsce obrazu.\nZatrzymaj na nim wzrok przez kilka oddechów.'),
+        ('zakonczenie_ogolne_3', 24,
+         'Teraz najciemniejsze miejsce.\nZauważ, jak kolory przechodzą jeden w drugi.'),
+        ('zakonczenie_ogolne_4', 38,
+         'Poszukaj linii albo kształtu, który prowadzi wzrok.\nPodążaj za nim powoli, bez pośpiechu.'),
+        ('zakonczenie_ogolne_5', 54,
+         'Popatrz jeszcze raz na cały obraz.\nZauważ kontakt stóp z podłożem\ni dźwięki w swoim pokoju.'),
+    ],
+}
+
+
+def closing_steps(painting=None):
+    return CLOSING.get(painting, CLOSING[None])
+
 
 # Komunikaty stanu (poza osią czasu). {obraz} (tytuł – autor (rok)) wstawia main.py.
 STATES = {
@@ -70,9 +103,15 @@ HINTS = {
 }
 
 
-def stage_message(stage, seconds_in_stage, trial_done=False):
-    """Zwraca (identyfikator, tekst) komunikatu dla danego etapu i czasu."""
+def stage_message(stage, seconds_in_stage, trial_done=False, painting=None):
+    """Zwraca (identyfikator, tekst) komunikatu dla danego etapu i czasu.
+    painting – nazwa pliku obrazu bez rozszerzenia (dla etapu zakończenia)."""
     current = None
+    if stage == 'closing':
+        for key, start, text in closing_steps(painting):
+            if seconds_in_stage >= start:
+                current = (key, text)
+        return current
     for key, st, start, cond, text in SEQUENCE:
         if st != stage or seconds_in_stage < start:
             continue
@@ -88,5 +127,7 @@ def all_messages():
     out += [(k, t) for k, s, a, c, t in SEQUENCE[:2]]
     out += [('proba_ok', STATES['proba_ok'])]
     out += [(k, t) for k, s, a, c, t in SEQUENCE[2:]]
+    out += [(k, t) for k, a, t in CLOSING['gwiazdzista_noc']]
     out += [(k, STATES[k]) for k in ('koniec', 'przerwano')]
+    out += [(k, t) for k, a, t in CLOSING[None]]
     return out

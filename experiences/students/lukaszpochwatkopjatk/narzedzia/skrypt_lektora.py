@@ -21,7 +21,7 @@ ROOT = os.path.join(HERE, '..')
 sys.path.insert(0, ROOT)
 import teksty  # noqa: E402
 
-STAGE_START = {'intro': 0, 'exercise': 60, 'closing': 240}
+STAGE_START = {'intro': 0, 'exercise': 60, 'closing': 225}
 STAGE_NAME = {'intro': 'Wprowadzenie', 'exercise': 'Ćwiczenie', 'closing': 'Zakończenie'}
 
 
@@ -30,6 +30,12 @@ def time_of(key):
         if k == key:
             s = STAGE_START[stage] + start
             return '%d:%02d' % (s // 60, s % 60), STAGE_NAME[stage]
+    for painting, steps in teksty.CLOSING.items():
+        for k, start, text in steps:
+            if k == key:
+                s = STAGE_START['closing'] + start
+                name = 'Zakończenie (%s)' % ('„Gwiaździsta noc”' if painting else 'własny obraz bez opisu')
+                return '%d:%02d' % (s // 60, s % 60), name
     return '—', 'stan'
 
 
