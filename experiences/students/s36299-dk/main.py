@@ -36,13 +36,14 @@
 20/21/22 — голос вызван игроком раньше срока, 30 — galeria otwarta, 31 — nowe połączenie.
 
 Управление: ENTER/A — старт · P/B — пауза · R — перезапуск · E — завершение досрочно
-· SPACE/спуск — тестовый маркер · HOME — вернуться в начало · ESC — выход.
+· SPACE (пробел) — тестовый маркер · HOME — вернуться в начало · ESC — выход.
 Клавиши 1–5 — выбрать точку созвездия · Z/X/C — «вызвать» голос левой/средней/правой
 картины · клик левой кнопкой мыши — тот же выбор точки или голоса (указатель мыши).
-Перемещение: нативная навигация Vizard из демо The Pit — W/A/S/D + поворот мыши.
+Перемещение: W/A/S/D — ходьба (работает при любой раскладке, включая русскую),
+движение мыши — поворот взгляда (как в демо The Pit).
 Комната — модель gallery.osgb из демо Vizard; освещение приглушено.
 
-Запуск: Vizard 8 → F5 (Desktop: W/A/S/D и мышь — как в демо The Pit).
+Запуск: Vizard 8 → F5 (Desktop: W/A/S/D + мышь).
 XR_TIMESCALE=12 (ускорение времени симуляции), XR_SESSION_SECONDS=300.
 
 Без внешних зависимостей, кроме Vizard и стандартной библиотеки. Картину генерирует
@@ -205,11 +206,32 @@ class ControllerButtons:
 display = start_display()
 mode = display[0]
 
-# Навигация десктопа — нативная из демо The Pit: W/A/S/D + поворот мыши
+# Навигация десктопа: W/A/S/D — ходьба, движение мыши — поворот взгляда.
+# Обработчик регистрируется во встроенном менеджере камеры Vizard
+# (viz.cam.setHandler), поэтому двигается MainView — реально отображаемый вид.
+# Клавиши сопоставляются с учётом русской раскладки (физические W/A/S/D
+# при языке РУС приходят как ц/ф/ы/в), поэтому ходьба работает при любом
+# языке ввода. Обзор — зажатая правая кнопка мыши (надёжно и предсказуемо).
+_RU_WASD = {'\u0446': 'w', '\u0444': 'a', '\u044b': 's', '\u0432': 'd'}
+
+
+class GalleryWalk(vizcam.WalkNavigate):
+    """Ходьба W/A/S/D, устойчивая к раскладке клавиатуры (PL/EN/RU)."""
+
+    def _camKeyDown(self, e):
+        ch = e.key.lower()
+        self._checkKey(_RU_WASD.get(ch, ch), True)
+
+    def _camKeyUp(self, e):
+        ch = e.key.lower()
+        self._checkKey(_RU_WASD.get(ch, ch), False)
+
+
 nav = None
 if mode == 'DESKTOP':
-    nav = vizcam.addWalkNavigate()
-    nav.setPosition(VIEW_POS)
+    nav = GalleryWalk()
+    viz.cam.setHandler(nav)  # явная регистрация на случай авто-регистрации
+    viz.MainView.setPosition(VIEW_POS)
 
 
 
@@ -219,8 +241,7 @@ if mode == 'DESKTOP':
 def home():
     """HOME — вернуться к входу в галерею: позиция и взгляд как в начале."""
     if mode == 'DESKTOP':
-        if nav is not None:
-            nav.setPosition(VIEW_POS)
+        viz.MainView.setPosition(VIEW_POS)
         viz.MainView.setEuler([0, 0, 0])
 
 
