@@ -5,25 +5,31 @@
 #
 # Based on / Na podstawie: XR Living Lab IP PAN – template/main.py (start_display,
 # ControllerButtons, BIOPAC footer) and examples/leaves_on_stream (mesh helpers),
-# GPL-3.0. Modified 2026-12-17: own scene, artwork, opinion sequence and markers.
-# Zmodyfikowano 2026-12-17: własna scena, obraz, sekwencja opinii i markery.
-"""Wyspa nad ocenami — wersja robocza 0.1 / WorldViz Vizard 8.3.1 / Windows.
+# GPL-3.0. Modified 2026-12-17: own scene, artwork, opinion sequence, sounds and markers.
+# Zmodyfikowano 2026-12-17: własna scena, obraz, sekwencja opinii, dźwięki i markery.
+"""Wyspa nad ocenami — wersja beta 0.2 / WorldViz Vizard 8.3.1 / Windows.
 
 Galeria na unoszącej się wyspie + ćwiczenie MBCT „Dzieło pozostaje,
 oceny się zmieniają” (decentracja). Jeden niezmienny, wieloznaczny obraz;
-obok niego kolejno pojawiają się i odpływają trzy różne opinie.
+obok niego kolejno pojawiają się trzy różne opinie. Uczestnik może każdą
+świadomie „puścić” (O / spust) albo poczekać, aż sama odpłynie.
 
-Uruchom F5 w Vizardzie i wybierz Desktop lub VR. Bez zewnętrznych plików:
-cała scena i obraz są generowane proceduralnie w tym skrypcie.
+Przebieg (~5 min): 1/3 Wprowadzenie (0–45 s) -> 2/3 Ćwiczenie (45–255 s)
+-> 3/3 Zakończenie (255–300 s).
 
-ENTER/A: start   O/spust: następna opinia   SPACJA: marker testowy
-E/B: koniec   R: reset   H: ukryj/pokaż napisy   HOME: widok   ESC: wyjście
+Uruchom F5 w Vizardzie i wybierz Desktop lub VR. Scena i obraz są generowane
+w kodzie; jedyne pliki zewnętrzne to własne dźwięki w ./sounds (opcjonalne).
+
+ENTER/A: start   O/spust: puść opinię   N: następna opinia (prowadzący)
+P: pauza   SPACJA: marker testowy   E/B: koniec   R: od początku
+M: dźwięk   H: napisy   HOME: widok   ESC: wyjście
 Strzałki: rozglądanie (desktop). VR: tylko ruch głowy, bez sztucznego ruchu.
 
 Prototyp badawczy, nie zwalidowana interwencja kliniczna.
 Nie zapisuje żadnych danych uczestnika.
 """
 import math
+import os
 import random
 import time
 
@@ -125,17 +131,34 @@ MARKER_MODE = 'OFF'       # 'OFF', 'TTL', 'NDT'
 TTL_PORT = None           # Verified LPT I/O address / Sprawdzony adres LPT
 TTL_PULSE_SECONDS = 0.2   # Pulse width / Szerokosc impulsu
 TTL_GAP_SECONDS = 0.05    # Zero interval / Przerwa w stanie 0
-SESSION_SECONDS = 300     # ok. 5 min (pelna sekwencja dopracowana na zajeciach 3)
+SESSION_SECONDS = 300     # ok. 5 min
+QUICK_TEST = False        # True: wszystkie czasy x0.3 (szybki test, np. limit 5 min w Vizard Free).
+                          # Przed oddaniem ustaw False.
 SEED = 35353              # Zmiana seed = inny uklad otoczenia (obraz jest staly)
 EYE_HEIGHT = 1.55
+SOUND = True              # tlo (wiatr) i cichy dzwonek przy opinii; M wycisza
+AMBIENT_VOLUME = .35
+CHIME_VOLUME = .25
 
-# Czasy (s) pojawienia sie opinii, zgaszenia opinii i refleksji koncowej.
-OPINION_TIMES = [40, 95, 150]
-CLEAR_TIME = 205
-REFLECTION_TIME = 265
+# Plan sesji (s). Trzy etapy: WPROWADZENIE -> CWICZENIE -> ZAKONCZENIE.
+INTRO_END = 45            # 0-45 s: wprowadzenie
+OPINION_TIMES = [75, 120, 165]   # pojawienie sie opinii 1-3
+CLEAR_TIME = 210          # pozostale opinie odplywaja; patrzenie na sam obraz
+CLOSING_START = 255       # 255-300 s: zakonczenie
+OPINION_HOLD = 35.0       # opinia odplywa sama po tym czasie, jesli uczestnik jej nie pusci
+RELEASE_FEEDBACK = 6.0    # jak dlugo widac komunikat po puszczeniu opinii
 FADE_IN = 2.5
 FADE_OUT = 5.0
-OPINION_HOLD = 45.0       # jak dlugo opinia jest widoczna, zanim odplynie
+
+if QUICK_TEST:
+    _k = .3
+    SESSION_SECONDS *= _k
+    INTRO_END *= _k
+    OPINION_TIMES = [t * _k for t in OPINION_TIMES]
+    CLEAR_TIME *= _k
+    CLOSING_START *= _k
+    OPINION_HOLD *= _k
+    RELEASE_FEEDBACK *= _k
 
 # Trzy wiarygodne, odmienne opinie o tym samym obrazie (bez "dobrej" odpowiedzi).
 OPINIONS = [
@@ -146,6 +169,12 @@ OPINIONS = [
     ('Opinia 3',
      'Przypadkowe plamy i łuki.\nTechnicznie poprawne,\nale nic nowego nie mówi.'),
 ]
+
+# Sciezki wzgledne do katalogu skryptu / relative paths to the script folder
+try:
+    HERE = os.path.dirname(os.path.abspath(__file__))
+except NameError:
+    HERE = os.getcwd()
 
 display = start_display()
 mode = display[0]
@@ -543,6 +572,35 @@ scene_clouds = build_scene()
 
 
 # ---------------------------------------------------------------------------
+# Sound / Dzwiek (wlasne pliki WAV w ./sounds, wygenerowane skryptem generuj_dzwieki.py)
+# ---------------------------------------------------------------------------
+def load_sound(name, volume, loop=False):
+    if not SOUND:
+        return None
+    path = os.path.join(HERE, 'sounds', name)
+    try:
+        if not os.path.exists(path):
+            raise IOError('missing ' + path)
+        snd = viz.addAudio(path)
+        snd.volume(volume)
+        if loop:
+            snd.loop(viz.ON)
+        return snd
+    except Exception as exc:
+        print('Sound unavailable / Brak dzwieku:', name, exc)
+        return None
+
+
+def sound_call(snd, action):
+    if snd is None:
+        return
+    try:
+        getattr(snd, action)()
+    except Exception as exc:
+        print('Sound error / Blad dzwieku:', action, exc)
+
+
+# ---------------------------------------------------------------------------
 # Opinion cards / Karty opinii - pojawiaja sie i odplywaja jak chmury
 # ---------------------------------------------------------------------------
 class OpinionCard(object):
@@ -575,6 +633,9 @@ class OpinionCard(object):
         self.state, self.t = 'HIDDEN', 0.0
         self.group.visible(False)
 
+    def visible_now(self):
+        return self.state in ('IN', 'HOLD')
+
     def set_alpha(self, a):
         for node in self.parts:
             node.alpha(max(0.0, min(1.0, a)))
@@ -588,8 +649,10 @@ class OpinionCard(object):
         return False
 
     def drift_away(self):
-        if self.state in ('IN', 'HOLD'):
+        if self.visible_now():
             self.state, self.t = 'OUT', 0.0
+            return True
+        return False
 
     def hide_now(self):
         self.state, self.t = 'HIDDEN', 0.0
@@ -622,38 +685,49 @@ class OpinionCard(object):
 
 
 # ---------------------------------------------------------------------------
-# Experience / Przebieg doswiadczenia (wersja robocza)
+# Experience / Przebieg: WPROWADZENIE -> CWICZENIE -> ZAKONCZENIE
 # ---------------------------------------------------------------------------
+HINT = ('ENTER/A start   O/spust: puść opinię   P: pauza   E/B: koniec   '
+        'R: od początku   M: dźwięk   H: napisy   ESC: wyjście')
+
+
 class Experience(object):
     CARD_POSITIONS = [(2.05, 2.0, 3.2), (-2.05, 1.8, 3.2), (2.0, 1.15, 3.1)]
 
     def __init__(self):
         self.cards = [OpinionCard(t, b, p) for (t, b), p in zip(OPINIONS, self.CARD_POSITIONS)]
-        self.board = quad((-1.35, -.30, 0), (1.35, -.30, 0), (1.35, .30, 0), (-1.35, .30, 0), (.16, .19, .28))
-        self.board.setPosition([0, .52, 3.05])
+        self.board = quad((-1.45, -.33, 0), (1.45, -.33, 0), (1.45, .33, 0), (-1.45, .33, 0), (.16, .19, .28))
+        self.board.setPosition([0, .42, 3.05])  # gorna krawedz ponizej obrazu
         self.board.alpha(.88)
-        self.text = viz.addText3D('')
-        self.text.alignment(viz.ALIGN_CENTER_CENTER)
-        self.text.setPosition([0, .56, 3.03])
-        self.text.setScale([.058, .058, .058])
-        self.text.color(.96, .94, .86)
-        self.text.disable(viz.LIGHTING)
-        self.hint = viz.addText3D('ENTER/A: start   O/spust: opinia   E/B: koniec   R: reset   H: napisy   ESC: wyjście')
-        self.hint.alignment(viz.ALIGN_CENTER_CENTER)
-        self.hint.setPosition([0, .31, 3.03])
-        self.hint.setScale([.034, .034, .034])
-        self.hint.color(.72, .76, .84)
-        self.hint.disable(viz.LIGHTING)
+        self.header = self._text([0, .67, 3.03], .05, (.98, .80, .55))
+        self.text = self._text([0, .44, 3.03], .056, (.96, .94, .86))
+        self.hint = self._text([0, .16, 3.03], .028, (.72, .76, .84))
+        self.hint.message(HINT)
         self.show_text = True
-        self.last_message = None
+        self.last = None
+        self.ambient = load_sound('ambient_wiatr.wav', AMBIENT_VOLUME, loop=True)
+        self.chime = load_sound('dzwonek.wav', CHIME_VOLUME)
+        self.muted = False
+        sound_call(self.ambient, 'play')
         self.reset()
 
+    def _text(self, pos, scale, color):
+        node = viz.addText3D('')
+        node.alignment(viz.ALIGN_CENTER_CENTER)
+        node.setPosition(pos)
+        node.setScale([scale, scale, scale])
+        node.color(*color)
+        node.disable(viz.LIGHTING)
+        return node
+
+    # --- stan / state -------------------------------------------------------
     def reset(self):
-        self.running, self.finished = False, False
+        self.running = self.finished = self.paused = False
         self.elapsed = 0.0
+        self.stage = 'IDLE'
         self.shown = 0
         self.cleared = False
-        self.reflected = False
+        self.feedback_until = -1.0
         for card in self.cards:
             card.hide_now()
         self.refresh()
@@ -661,23 +735,44 @@ class Experience(object):
     def start(self):
         self.reset()
         self.running = True
+        self.stage = 'INTRO'
         self.refresh()
 
     def finish(self):
-        self.running, self.finished = False, True
+        self.running, self.paused, self.finished = False, False, True
+        self.stage = 'DONE'
         for card in self.cards:
             card.drift_away()
         self.refresh()
 
-    def next_opinion(self):
-        # Reczne wywolanie (test / tempo uczestnika). Poprzednia opinia odplywa.
-        if not self.running or self.cleared or self.shown >= len(self.cards):
+    def toggle_pause(self):
+        if not self.running:
+            return
+        self.paused = not self.paused
+        marker(6 if self.paused else 7, 'PAUSE' if self.paused else 'RESUME')
+        self.refresh()
+
+    # --- opinie / opinions ----------------------------------------------------
+    def show_next(self):
+        """Pokazuje kolejna opinie (wg planu albo klawisz N dla prowadzacego)."""
+        if not self.running or self.paused or self.cleared or self.shown >= len(self.cards):
             return
         for card in self.cards[:self.shown]:
             card.drift_away()
         if self.cards[self.shown].show():
+            sound_call(self.chime, 'play')
             marker(10 + self.shown, 'OPINION_%d' % (self.shown + 1))
             self.shown += 1
+
+    def release(self):
+        """Uczestnik swiadomie 'puszcza' widoczna opinie (O / spust)."""
+        if not self.running or self.paused:
+            return
+        for i in reversed(range(self.shown)):
+            if self.cards[i].drift_away():
+                marker(13 + i, 'OPINION_%d_RELEASED' % (i + 1))
+                self.feedback_until = self.elapsed + RELEASE_FEEDBACK
+                return
 
     def clear_opinions(self):
         if not self.cleared:
@@ -686,51 +781,97 @@ class Experience(object):
                 card.drift_away()
             marker(20, 'OPINIONS_CLEARED')
 
+    # --- widok / view -----------------------------------------------------
     def toggle_text(self):
         self.show_text = not self.show_text
-        for node in (self.board, self.text, self.hint):
+        for node in (self.board, self.header, self.text, self.hint):
             node.visible(self.show_text)
 
-    def refresh(self):
+    def toggle_sound(self):
+        self.muted = not self.muted
+        sound_call(self.ambient, 'pause' if self.muted else 'play')
+
+    def message(self):
         e = self.elapsed
-        if self.finished:
-            msg = 'Dziękuję. To już koniec.\nZauważ, że obraz przez cały czas był taki sam.\nMożesz zdjąć gogle we własnym tempie.'
-        elif not self.running:
-            msg = 'Wyspa nad ocenami\nPrzed Tobą jeden obraz. Usiądź lub stań wygodnie.\nNaciśnij ENTER lub A, gdy chcesz zacząć.'
-        elif e < 20:
-            msg = 'Rozejrzyj się spokojnie: niebo, chmury, wyspy.\nNie musisz się nigdzie ruszać.\nMożesz przerwać w każdej chwili.'
-        elif self.shown == 0:
-            msg = 'Popatrz na obraz na wprost.\nZauważ kolory, kształty, jeden szczegół.\nNie musisz go oceniać ani rozumieć.'
-        elif not self.cleared:
-            msg = 'Obok pojawiła się czyjaś opinia.\nZauważ ją jak chmurę: jest, a potem odpływa.\nObraz pozostaje taki sam.'
-        elif not self.reflected:
-            msg = 'Opinie odpłynęły.\nPopatrz na sam obraz, bez cudzych słów.\nCo widzisz teraz? Możesz też nie wiedzieć.'
-        else:
-            msg = 'Twoje własne myśli o obrazie też przychodzą i odchodzą.\nNie musisz się z nimi zgadzać ani z nimi walczyć.\nZa chwilę zakończymy.'
-        if msg != self.last_message:
-            self.text.message(msg)
-            self.last_message = msg
+        if self.stage == 'IDLE':
+            return ('Wyspa nad ocenami',
+                    'Krótkie ćwiczenie z obrazem, ok. 5 minut.\nMożesz siedzieć lub stać – nie trzeba nigdzie chodzić.\n'
+                    'ENTER lub A – zacznij.')
+        if self.stage == 'DONE':
+            return ('Koniec',
+                    'Dziękuję za udział.\nObraz przez cały czas był taki sam.\nENTER/A – jeszcze raz,   ESC – wyjście.')
+        if self.paused:
+            return ('Pauza',
+                    'Ćwiczenie jest wstrzymane.\nP – wróć do ćwiczenia.\nE lub B – zakończ,   R – od początku.')
+        if self.stage == 'INTRO':
+            head = '1/3 · Wprowadzenie'
+            if e < INTRO_END / 3:
+                return head, ('Witaj na wyspie ponad chmurami.\nNie musisz nigdzie iść – wystarczy patrzeć.\n'
+                              'W każdej chwili możesz przerwać: E lub B.')
+            if e < INTRO_END * 2 / 3:
+                return head, ('Przed Tobą jeden obraz. Do końca się nie zmieni.\nObok pojawią się cudze opinie o nim.\n'
+                              'Gdy zechcesz, puść opinię: O lub spust.')
+            return head, ('Rozejrzyj się spokojnie: niebo, chmury, wyspy.\nOddychaj tak, jak jest Ci wygodnie.\n'
+                          'Za chwilę zaczniemy.')
+        if self.stage == 'EXERCISE':
+            head = '2/3 · Ćwiczenie'
+            if e < self.feedback_until:
+                return head, 'Opinia odpływa.\nObraz zostaje taki sam.\nWróć uwagą do jego kolorów i kształtów.'
+            if self.cleared:
+                return head, ('Opinie odpłynęły.\nPopatrz na sam obraz, bez cudzych słów.\n'
+                              'Co widzisz teraz? „Nie wiem” też jest w porządku.')
+            if self.shown == 0:
+                return head, ('Popatrz na obraz.\nZnajdź jeden szczegół: kolor, linię albo plamę.\n'
+                              'Nie musisz go oceniać ani rozumieć.')
+            if any(c.visible_now() for c in self.cards):
+                return head, ('Obok pojawiła się opinia. Przeczytaj ją spokojnie.\nZauważ, co robi z Twoim patrzeniem.\n'
+                              'Możesz ją puścić (O / spust) albo poczekać, aż odpłynie.')
+            return head, ('Opinia odpłynęła, obraz został.\nWróć do patrzenia na niego.\n'
+                          'Może przyjść kolejna myśl – to w porządku.')
+        head = '3/3 · Zakończenie'
+        if e < CLOSING_START + (SESSION_SECONDS - CLOSING_START) / 2:
+            return head, ('Twoje własne oceny też przychodzą i odchodzą.\nNie musisz się z nimi zgadzać ani z nimi walczyć.\n'
+                          'Możesz je zauważyć i wrócić do tego, co widzisz.')
+        return head, ('Za chwilę koniec.\nZauważ swoje ciało i miejsce, w którym jesteś.\n'
+                      'Możesz zdjąć gogle we własnym tempie.')
+
+    def refresh(self):
+        msg = self.message()
+        if msg != self.last:
+            self.header.message(msg[0])
+            self.text.message(msg[1])
+            self.last = msg
 
     def update(self, dt):
+        if self.paused:
+            self.refresh()
+            return
         for card in self.cards:
             card.update(dt)
         if self.running:
             self.elapsed = min(SESSION_SECONDS, self.elapsed + dt)
-            while self.shown < len(OPINION_TIMES) and self.elapsed >= OPINION_TIMES[self.shown] and not self.cleared:
-                before = self.shown
-                self.next_opinion()
-                if self.shown == before:
-                    break
-            if self.elapsed >= CLEAR_TIME:
-                self.clear_opinions()
-            if self.elapsed >= REFLECTION_TIME and not self.reflected:
-                self.reflected = True
-                marker(21, 'REFLECTION')
+            e = self.elapsed
+            if self.stage == 'INTRO' and e >= INTRO_END:
+                self.stage = 'EXERCISE'
+                marker(30, 'EXERCISE_START')
+            if self.stage == 'EXERCISE':
+                while self.shown < len(OPINION_TIMES) and e >= OPINION_TIMES[self.shown] and not self.cleared:
+                    before = self.shown
+                    self.show_next()
+                    if self.shown == before:
+                        break
+                if e >= CLEAR_TIME:
+                    self.clear_opinions()
+                if e >= CLOSING_START:
+                    self.clear_opinions()
+                    self.stage = 'CLOSING'
+                    marker(40, 'CLOSING_START')
         self.refresh()
 
 
+
 # ---------------------------------------------------------------------------
-# BIOPAC FOOTER / STOPKA BIOPAC (z template/main.py, GPL-3.0; dodano markery 10-21)
+# BIOPAC FOOTER / STOPKA BIOPAC (z template/main.py, GPL-3.0; dodano markery 6-40)
 # NDT: WorldViz biopacndt. TTL: physical parallel port via vizparallel.
 # ---------------------------------------------------------------------------
 from collections import deque
@@ -876,9 +1017,20 @@ def test_marker():
         marker(3, 'TEST')
 
 
-def next_opinion():
+def release_opinion():
     if not closing:
-        experience.next_opinion()
+        experience.release()
+
+
+def next_opinion():
+    # Dla prowadzacego / testu: od razu kolejna opinia.
+    if not closing:
+        experience.show_next()
+
+
+def pause():
+    if not closing:
+        experience.toggle_pause()
 
 
 def update():
@@ -890,7 +1042,7 @@ def update():
     dt = min(max(viz.getFrameElapsed(), 0.0), .1)
     look()
     buttons.update()
-    scene_clouds.update(dt)
+    scene_clouds.update(0.0 if experience.paused else dt)
     experience.update(dt)
     if started is not None and experience.elapsed >= SESSION_SECONDS:
         end()
@@ -898,15 +1050,18 @@ def update():
 
 buttons = ControllerButtons(display, [
     ('CONTROLLER_A_BUTTON', start),
-    ('CONTROLLER_TRIGGER_BUTTON', next_opinion),
+    ('CONTROLLER_TRIGGER_BUTTON', release_opinion),
     ('CONTROLLER_B_BUTTON', end),
 ])
 vizact.onkeydown(viz.KEY_RETURN, start)
-vizact.onkeydown('o', next_opinion)
+vizact.onkeydown('o', release_opinion)
+vizact.onkeydown('n', next_opinion)
+vizact.onkeydown('p', pause)
 vizact.onkeydown(' ', test_marker)
 vizact.onkeydown('e', end)
 vizact.onkeydown('r', reset)
 vizact.onkeydown('h', experience.toggle_text)
+vizact.onkeydown('m', experience.toggle_sound)
 vizact.onkeydown(viz.KEY_HOME, home)
 
 
@@ -927,4 +1082,5 @@ def on_exit():
 vizact.onkeydown(viz.KEY_ESCAPE, request_exit)
 viz.callback(viz.EXIT_EVENT, on_exit)
 vizact.onupdate(0, update)
-print('ENTER/A: START | O/trigger: OPINION | SPACE: TEST | E/B: END | R: RESET | H: text | HOME: view | ESC: exit')
+print('ENTER/A: START | O/trigger: RELEASE OPINION | N: next opinion | P: pause | SPACE: TEST | '
+      'E/B: END | R: RESET | M: sound | H: text | HOME: view | ESC: exit')
