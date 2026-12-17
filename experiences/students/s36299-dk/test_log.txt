@@ -1,0 +1,30 @@
+[w  22.5] Desktop / Monitor
+[w  22.5] obraz wczytany / painting loaded: assets\dzielo.png
+[w  22.6] MARKER MODE / TRYB: OFF
+[w  22.6] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False, TIMESCALE=1.0
+[w  44.2] MARKER REQUEST / ZADANIE OFF 80777.443 1 START
+[w  44.2] START sesji / session start (SESSION_SECONDS=300)
+[w  84.1] MARKER REQUEST / ZADANIE OFF 80817.435 8 OBSERWACJA
+[w  84.2] ETAPA / phase OBSERWACJA @ t=40.0
+[w 144.2] MARKER REQUEST / ZADANIE OFF 80877.441 10 GLOS_1
+[w 144.2] ETAPA / phase GLOS_1 @ t=100.0
+[w 159.2] MARKER REQUEST / ZADANIE OFF 80892.475 6 PAUZA
+[w 159.2] PAUZA / paused=True (elapsed=115.0)
+[w 180.9] MARKER REQUEST / ZADANIE OFF 80914.142 7 WZNOW
+[w 180.9] PAUZA / paused=False (elapsed=115.0)
+[w 182.0] MARKER REQUEST / ZADANIE OFF 80915.275 4 PRERWANE
+[w 182.0] PRERWANIE / aborted (elapsed=116.2)
+[w 182.0] MARKER REQUEST / ZADANIE OFF 80915.276 5 RESET
+[w 182.0] RESET / powrot do ekranu startowego
+[w 196.1] WYJSCIE / exit requested
+[w   2.2] Desktop / Monitor
+[w   2.2] obraz wczytany / painting loaded: assets\dzielo.png
+[w   2.2] MARKER MODE / TRYB: OFF
+[w   2.2] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False, TIMESCALE=1.0
+[w  27.2] MARKER REQUEST / ZADANIE OFF 81681.487 3 TEST
+[w  28.4] MARKER REQUEST / ZADANIE OFF 81682.637 3 TEST
+[w  29.2] MARKER REQUEST / ZADANIE OFF 81683.520 1 START
+[w  29.2] START sesji / session start (SESSION_SECONDS=300)
+[w  36.4] MARKER REQUEST / ZADANIE OFF 81690.711 4 PRERWANE
+[w  36.4] PRERWANIE / aborted (elapsed=7.2)
+[w  36.4] WYJSCIE / exit requested
