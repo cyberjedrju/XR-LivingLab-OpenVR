@@ -12,7 +12,7 @@
 * **Mechanizm działania:** świadome przenoszenie uwagi między trzema planami głębi (blisko → średnio → daleko → cała polana), bez wymuszania ruchu kamery.
 * **Rola sztuki:** obiekty artystyczne na trzech dystansach porządkują skalę głębi i służą jako konkretne punkty odniesienia dla uwagi (bliski detal, rzeźba w średnim planie, monumentalna rama z kulą w głębi).
 
-## Założenia z zajęć 1–2 (uruchomienie, koncepcja i środowisko artystyczne)
+## Założenia z zajęć 1–2 (uruchomienie, koncepcja i środowisko artystyczne).
 * **Środowisko i repozytorium:** praca w jednym katalogu `experiences/students/s35705/` na własnej gałęzi w forku repozytorium `XR-LivingLab-OpenVR`, z głównym skryptem `main.py` oraz dokumentacją i rejestrami zasobów w wersjach PL i EN.
 * **Scena artystyczna:** proceduralna leśna polana ze ścieżką, drzewami i trzema planami głębi, z zachowaniem okna wyboru `Desktop / Monitor` oraz `VR / Gogle (OpenXR)` przy starcie.
 * **Bezpieczeństwo i zasoby:** brak wymuszonego ruchu kamery, możliwość przerwania, wyłącznie względne odwołania i geometria proceduralna bez zewnętrznych plików lub danych uczestników..
