@@ -107,13 +107,43 @@ mode = display[0]
 # Desktop: strzalki obracaja widok. VR: sledzenie glowy, bez sztucznego ruchu.
 yaw = pitch = 0.0
 
+# Sledzenie klawiszy przez zdarzenia (niezalezne od viz.key.isDown) i wylaczenie
+# domyslnej nawigacji, ktora mogla nadpisywac widok.
+held = set()
+
+def _kd(key):
+    held.add(key)
+
+def _ku(key):
+    held.discard(key)
+
+viz.callback(viz.KEYDOWN_EVENT, _kd)
+viz.callback(viz.KEYUP_EVENT, _ku)
+
+if mode == 'DESKTOP':
+    try:
+        viz.cam.setHandler(None)
+    except Exception as exc:
+        print('cam handler:', exc)
+
+def key_down(*keys):
+    for k in keys:
+        if k in held:
+            return True
+        try:
+            if viz.key.isDown(k):
+                return True
+        except Exception:
+            pass
+    return False
+
 def look():
     global yaw, pitch
     if mode != 'DESKTOP':
         return
     dt = min(viz.getFrameElapsed(), .1)
-    yaw += 55 * dt * (int(viz.key.isDown(viz.KEY_RIGHT)) - int(viz.key.isDown(viz.KEY_LEFT)))
-    pitch += 40 * dt * (int(viz.key.isDown(viz.KEY_DOWN)) - int(viz.key.isDown(viz.KEY_UP)))
+    yaw += 55 * dt * (int(key_down(viz.KEY_RIGHT, 'd')) - int(key_down(viz.KEY_LEFT, 'a')))
+    pitch += 40 * dt * (int(key_down(viz.KEY_DOWN, 's')) - int(key_down(viz.KEY_UP, 'w')))
     pitch = max(-80, min(80, pitch))
     viz.MainView.setEuler([yaw, pitch, 0])
 
@@ -128,11 +158,11 @@ def home():
 # Gracz zawsze stoi w punkcie (0,0,0) na podlodze. W trybie baszty podloga
 # platformy jest na y=0, a pustkowia leza 16 m nizej (y=-16).
 # Four elements, left to right in front of the viewer / cztery zywioly przed widzem.
-ELEMENTS = [('Ziemia', -50, 'earth'), ('Woda', -17, 'water'),
-            ('Ogień', 17, 'fire'), ('Powietrze', 50, 'air')]
+ELEMENTS = [('Ziemia', -54, 'earth'), ('Woda', -18, 'water'),
+            ('Ogień', 18, 'fire'), ('Powietrze', 54, 'air')]
 BEACON_COLOR = {'earth': [.7, .5, .25], 'water': [.3, .6, 1.0],
                 'fire': [1.0, .4, .1], 'air': [.85, .92, 1.0]}
-GROUND = -16.0
+GROUND = -50.0
 anims = []          # funkcje animacji f(t) / animation callbacks
 
 def polar(angle_deg, dist):
@@ -233,82 +263,422 @@ cyl(gallery, .02, 2.4, [0, .01, 0], [.24, .24, .3])
 for i in range(4):
     box(gallery, [2, .22 * (i + 1), .4], [0, .11 * (i + 1), -3.75 + .4 * (3 - i)], [.3, .29, .32])
 box(gallery, [1.8, 2.2, .05], [0, .88 + 1.1, -3.95], [.02, .02, .03])
+# --- Piedestaly-prostopadloscjany z mapa 3D na wierzchu i pierwiastkiem na kolumnie w rogu ---
+PED_W, PED_D, PED_H = .9, .7, 1.0
+TERR_NX, TERR_NZ, TERR_CS = 10, 8, .075
+TERR_CX = .03         # srodek mapy w lokalnym ukladzie piedestalu (x w prawo)
+TERR_TOP = 1.0        # mapa stoi bezposrednio na blacie piedestalu
+
+def pbox(parent, size, pos, color, unlit=False, alpha=None):
+    n = vizshape.addBox(size=size)
+    n.setParent(parent)
+    n.setPosition(pos)
+    n.color(color)
+    if unlit:
+        n.disable(viz.LIGHTING)
+    if alpha is not None:
+        n.alpha(alpha)
+    return n
+
+def terrarium(ped, kind):
+    """Miniaturowa mapa 3D zywiolu, bez szklanej gabloty."""
+    rt = random.Random(ord(kind[0]) * 31)
+    nx, nz, cs = TERR_NX, TERR_NZ, TERR_CS
+    ox = TERR_CX - (nx - 1) * cs / 2.0
+    oz = -(nz - 1) * cs / 2.0
+
+    def cell(i, j, h, col, unlit=False):
+        pbox(ped, [cs, h, cs], [ox + i * cs, TERR_TOP + h / 2.0, oz + j * cs], col, unlit)
+
+    for i in range(nx):
+        for j in range(nz):
+            v = rt.uniform(.9, 1.1)
+            if kind == 'earth':          # pustynia i strzeliste gory / desert and spiky mountains
+                if i in (0, 1, nx - 2, nx - 1):
+                    h = .04 + .09 * rt.random()
+                    col = [.95, .95, .97] if h > .105 else [.5 * v, .41 * v, .34 * v]
+                    cell(i, j, h, col)
+                elif j == nz - 1 and 3 <= i <= 6:
+                    cell(i, j, .11, [.95, .95, .97])
+                else:
+                    cell(i, j, .008 + .006 * (1 + math.sin(i * 1.1 + j * .7)),
+                         [.85 * v, .7 * v, .45 * v])
+            elif kind == 'water':        # ocean z wyspami / ocean with islands
+                d1 = math.hypot(i - 4.5, j - 3.5) / 2.0
+                d2 = math.hypot(i - 7.5, j - 1.5) / 1.2
+                dm = min(d1, d2)
+                if dm < 1:
+                    h = .02 + (1 - dm) * .03
+                    cell(i, j, h, [.3 * v, .55 * v, .22 * v] if dm < .75 else [.85 * v, .78 * v, .5 * v])
+                else:
+                    cell(i, j, .006, [.1 * v, .32 * v, .62 * v])
+            elif kind == 'fire':         # wulkan i lawa / volcano and lava
+                dv = math.hypot(i - 4.5, j - 3.5)
+                if dv < 4.0:
+                    h = .012 + (4.0 - dv) * .024
+                    if h > .08 or (i in (4, 5) and j < 3):
+                        cell(i, j, h, [1, .38, .06], True)
+                    else:
+                        cell(i, j, h, [.22 * v, .15 * v, .13 * v])
+                elif rt.random() < .12:
+                    cell(i, j, .008, [1, .38, .06], True)
+                else:
+                    cell(i, j, .01, [.14 * v, .09 * v, .08 * v])
+            else:                        # niziny w dole / lowlands far below
+                col = rt.choice([[.45, .65, .38], [.62, .72, .45], [.4, .6, .8], [.55, .5, .4]])
+                cell(i, j, .006, [col[0] * v, col[1] * v, col[2] * v])
+    if kind == 'air':                    # wyspy: odwrocone stozki z warstw / floating islands
+        for ci, cj, rad, top in ((2.5, 2.5, 1.8, .1), (7, 5, 2.2, .12), (4.5, 6.5, 1.2, .07),
+                                 (7.5, 1.5, 1.2, .09)):
+            for k in range(4):
+                rk = rad - .55 * k
+                if rk <= .4:
+                    break
+                for i in range(nx):
+                    for j in range(nz):
+                        if math.hypot(i - ci, j - cj) < rk:
+                            col = [.3, .55, .22] if k == 0 else [.45, .36, .28]
+                            pbox(ped, [cs, .013, cs],
+                                 [ox + i * cs, TERR_TOP + top - k * .014, oz + j * cs], col)
+
 for name, ang, kind in ELEMENTS:
-    px, pz = polar(ang, 1.7)
-    cyl(gallery, 1.0, .3, [px, .5, pz], [.3, .3, .34])
-    cyl(gallery, .06, .37, [px, 1.03, pz], [.4, .4, .45])
+    px, pz = polar(ang, 2.0)
+    ped = viz.addGroup()
+    ped.setParent(gallery)
+    ped.setPosition([px, 0, pz])
+    ped.setEuler([ang, 0, 0])             # przod piedestalu (-z) zwrocony do widza
+    pbox(ped, [PED_W, PED_H - .04, PED_D], [0, (PED_H - .04) / 2, 0], [.3, .3, .34])
+    pbox(ped, [PED_W + .06, .04, PED_D + .06], [0, PED_H - .02, 0], [.42, .42, .47])
+    terrarium(ped, kind)
+    base = vizshape.addCylinder(height=.015, radius=.055)      # kolumna w lewym tylnym rogu
+    base.setParent(ped)
+    base.setPosition([-.395, 1.0075, .29])
+    base.color(.45, .45, .5)
+    col = vizshape.addCylinder(height=.18, radius=.04)
+    col.setParent(ped)
+    col.setPosition([-.395, 1.09, .29])
+    col.color(.55, .55, .6)
     el = make_element(kind)
-    el.setParent(gallery)
-    el.setPosition([px, 1.37, pz])
-    el.setScale([.3, .3, .3])
-    lx, lz = polar(ang, 1.38)
-    label = viz.addText3D(name, pos=[lx, .78, lz], scale=[.06, .06, .06],
+    el.setParent(ped)
+    el.setPosition([-.395, 1.25, .29])
+    el.setScale([.12, .12, .12])
+    label = viz.addText3D(name, pos=[0, .55, -.37], scale=[.06, .06, .06],
                           align=viz.ALIGN_CENTER_BASE)
-    label.setParent(gallery)
-    label.setPosition([lx, .78, lz])
-    label.setEuler([ang, 0, 0])
+    label.setParent(ped)
+    label.setPosition([0, .55, -.37])
     label.color(.85, .85, .9)
 
-# ---------- Baszta widokowa (daleko) ----------
+# ---------- Baszta widokowa (cztery okna - cztery krajobrazy) ----------
+# Kamienna izba 5x5 m z drewniana podloga. Kazde okno patrzy w inna strone:
+# Ziemia (0 st., przod), Woda (90, prawo), Ogien (180, tyl), Powietrze (270, lewo).
+# Krajobrazy leza 50 m nizej (GROUND) i sa budowane w wachlarzu +-30 st. przed oknem.
 tower = viz.addGroup()
 rnd = random.Random(7)
-box(tower, [900, 1, 900], [0, GROUND - .5, 0], [.55, .47, .38])
-for i in range(70):                     # pekniecia ziemi / ground cracks
-    a = rnd.uniform(0, 360)
-    x, z = polar(a, rnd.uniform(10, 110))
-    box(tower, [rnd.uniform(6, 20), .02, .15], [x, GROUND + .02, z], [.3, .24, .18],
-        yaw_deg=rnd.uniform(0, 180))
-for i in range(140):                    # glazy / rocks
-    a = rnd.uniform(0, 360)
-    x, z = polar(a, rnd.uniform(12, 130))
-    r = rnd.uniform(.6, 2.6)
-    rock = vizshape.addSphere(radius=r, slices=10, stacks=8)
-    rock.setParent(tower)
-    rock.setPosition([x, GROUND + r * .25, z])
-    rock.setScale([1, .55, rnd.uniform(.8, 1.3)])
-    c = rnd.uniform(.35, .5)
-    rock.color(c, c * .88, c * .75)
-for i in range(26):                     # martwe drzewa / dead trees
-    a = rnd.uniform(0, 360)
-    x, z = polar(a, rnd.uniform(15, 110))
-    h = rnd.uniform(3, 6)
-    cyl(tower, h, .15, [x, GROUND + h / 2, z], [.25, .2, .16])
-    br = cyl(tower, h * .5, .08, [x + .6, GROUND + h * .8, z], [.25, .2, .16])
-    br.setEuler([0, 0, 50])
-for i in range(16):                     # gory na horyzoncie / distant mountains
-    a = i * 22.5 + rnd.uniform(-5, 5)
-    h = rnd.uniform(30, 70)
-    x, z = polar(a, rnd.uniform(170, 210))
-    m = vizshape.addCone(radius=rnd.uniform(28, 48), height=h)
-    m.setParent(tower)
-    m.setPosition([x, GROUND + h / 2, z])
-    c = rnd.uniform(.36, .46)
-    m.color(c, c * .88, c * .8)
-# sama baszta / the tower itself
-cyl(tower, 16, 3.2, [0, -8, 0], [.45, .43, .42])
-cyl(tower, .3, 4.0, [0, -.15, 0], [.35, .35, .38])
-for i in range(14):
-    a = i * (360.0 / 14)
-    x, z = polar(a, 3.8)
-    box(tower, [.7, 1.0, .5], [x, .5, z], [.4, .39, .4], yaw_deg=a)
-# miejsca zywiolow na pustkowiach / elemental sites in the wasteland
-SITE_SCALE = 9.0
-for name, ang, kind in ELEMENTS:
-    sx, sz = polar(ang, 45)
-    cyl(tower, .3, 6.5, [sx, GROUND + .15, sz], [.28, .26, .25])
-    el = make_element(kind)
-    el.setParent(tower)
-    el.setPosition([sx, GROUND + SITE_SCALE * .6, sz])
-    el.setScale([SITE_SCALE] * 3)
-    beacon = cyl(tower, 40, .5, [sx, GROUND + 20, sz], BEACON_COLOR[kind])
-    beacon.emissive(BEACON_COLOR[kind])
-    beacon.alpha(.3)
-    label = viz.addText3D(name, pos=[sx, GROUND + 14, sz], scale=[2.5, 2.5, 2.5],
-                          align=viz.ALIGN_CENTER_BASE)
-    label.setParent(tower)
-    label.setPosition([sx, GROUND + 14, sz])
-    label.setEuler([ang, 0, 0])
-    label.color(1, 1, 1)
+TOWER_ANG = {'earth': 0, 'water': 90, 'fire': 180, 'air': 270}
+
+def P(ang, lat, fwd):
+    """Wspolrzedne swiata dla punktu: lat = w prawo, fwd = przed oknem o kacie ang."""
+    a = math.radians(ang)
+    return (fwd * math.sin(a) + lat * math.cos(a),
+            fwd * math.cos(a) - lat * math.sin(a))
+
+def T_box(size, ang, lat, y, fwd, color, unlit=False, pitch=0.0, yaw_extra=0.0):
+    x, z = P(ang, lat, fwd)
+    n = vizshape.addBox(size=size)
+    n.setParent(tower)
+    n.setPosition([x, y, z])
+    n.setEuler([ang + yaw_extra, pitch, 0])
+    n.color(color)
+    if unlit:
+        n.disable(viz.LIGHTING)
+    return n
+
+def T_sphere(radius, ang, lat, y, fwd, color, scale=None, unlit=False, alpha=None):
+    x, z = P(ang, lat, fwd)
+    n = vizshape.addSphere(radius=radius, slices=14, stacks=10)
+    n.setParent(tower)
+    n.setPosition([x, y, z])
+    if scale:
+        n.setScale(scale)
+    n.color(color)
+    if unlit:
+        n.disable(viz.LIGHTING)
+    if alpha is not None:
+        n.alpha(alpha)
+    return n
+
+def T_cyl(height, radius, ang, lat, y, fwd, color, unlit=False):
+    x, z = P(ang, lat, fwd)
+    n = vizshape.addCylinder(height=height, radius=radius)
+    n.setParent(tower)
+    n.setPosition([x, y, z])
+    n.color(color)
+    if unlit:
+        n.disable(viz.LIGHTING)
+    return n
+
+def T_cone(radius, height, ang, lat, fwd, base_y, color, unlit=False):
+    """Stozek z podstawa na wysokosci base_y (niezaleznie od tego, gdzie ma srodek)."""
+    x, z = P(ang, lat, fwd)
+    n = vizshape.addCone(radius=radius, height=height)
+    n.setParent(tower)
+    n.setPosition([x, 0, z])
+    n.color(color)
+    try:
+        y = base_y - n.getBoundingBox().ymin
+    except Exception:
+        y = base_y + height / 2.0
+    n.setPosition([x, y, z])
+    if unlit:
+        n.disable(viz.LIGHTING)
+    return n
+
+def ground_fan(ang, y, color, unlit=False, f0=20, f1=620, step=50):
+    """Podloze w wachlarzu +-30 st., zeby sasiednie krajobrazy sie nie zakrywaly."""
+    f = f0
+    while f < f1:
+        far = f + step
+        half = far * .58 + 8
+        T_box([2 * half, 1, step + .5], ang, 0, y - .5, f + step / 2.0, color, unlit)
+        f = far
+
+def backdrop(ang, sky, haze, zenith):
+    T_box([1500, 700, 2], ang, 0, 0, 650, sky, True)
+    T_box([1500, 120, 2], ang, 0, -10, 646, haze, True)
+    T_box([1500, 300, 2], ang, 0, 260, 648, zenith, True)
+
+# ----- Izba / the room -----
+WOOD = [.35, .23, .13]
+for k in range(-6, 7):                   # deski podlogi / floor planks
+    c = rnd.uniform(.85, 1.15)
+    T_box([.44, .06, 6.2], 0, k * .45, -.03, 0, [.5 * c, .35 * c, .2 * c])
+T_box([6.3, .1, 6.3], 0, 0, -.1, 0, [.12, .08, .05])
+T_box([6.4, .1, 6.4], 0, 0, 3.25, 0, [.3, .2, .12])      # strop / ceiling
+for k in range(-2, 3):                                      # belki / beams
+    T_box([.22, .28, 6.2], 0, k * 1.1, 3.06, 0, WOOD)
+for z in (-1.6, 1.6):
+    T_box([6.2, .22, .22], 0, 0, 3.0, z, WOOD)
+
+def window_wall(ang, name):
+    for j in range(8):                   # 8 warstw kamienia po 0,4 m
+        for k in range(-4, 5):           # 9 kolumn po 0,7 m
+            if abs(k) <= 1 and 1 <= j <= 5:
+                continue                 # otwor okienny: 2,1 m x 2,0 m
+            c = rnd.uniform(.86, 1.1)
+            T_box([.7, .4, .4], ang, k * .7, (j + .5) * .4, 2.7, [.62 * c, .58 * c, .52 * c])
+    T_box([2.5, .06, .7], ang, 0, .43, 2.45, WOOD)         # parapet
+    T_box([2.5, .15, .6], ang, 0, 2.325, 2.55, WOOD)       # nadproze
+    for s in (-1.05, 1.05):
+        T_box([.08, 2.0, .3], ang, s, 1.4, 2.5, WOOD)      # ramy okna
+
+for name, gang, kind in ELEMENTS:
+    window_wall(TOWER_ANG[kind], name)
+
+# pien-stolik i tablica / stump table and info stand
+T_cyl(.45, .38, 0, 0, .225, 0, [.55, .4, .25]).setPosition([-1.5, .225, -1.3])
+T_cyl(.01, .36, 0, 0, .455, 0, [.72, .57, .36]).setPosition([-1.5, .455, -1.3])
+T_cyl(.9, .04, 0, 0, .45, 0, WOOD).setPosition([1.5, .45, -1.4])
+T_box([.55, .03, .4], 0, 1.5, .95, -1.4, [.3, .28, .26], pitch=35)
+
+# ================= ZIEMIA: pustynia i dolina miedzy dwoma pasmami gor =================
+def build_earth(a):
+    backdrop(a, [.6, .8, .97], [.93, .88, .75], [.38, .62, .9])
+    ground_fan(a, GROUND, [.84, .7, .45])
+    for i in range(40):                  # wydmy w dolinie / dunes in the valley
+        fwd = rnd.uniform(120, 560)
+        c = rnd.uniform(.88, 1.08)
+        d = T_sphere(rnd.uniform(15, 35), a, rnd.uniform(-60, 60), GROUND, fwd,
+                     [.86 * c, .7 * c, .44 * c], scale=[1.5, .22, 1.3])
+        d.setEuler([a + rnd.uniform(-15, 15), 0, 0])
+    for side in (-1, 1):                 # dwa pasma rownolegle do kierunku patrzenia
+        fwd = 130.0
+        while fwd < 590:
+            h = rnd.uniform(65, 135)
+            rad = h * rnd.uniform(.34, .46)
+            lat = side * (105 + rnd.uniform(-10, 14))
+            c = rnd.uniform(.85, 1.1)
+            T_cone(rad, h, a, lat, fwd, GROUND, [.5 * c, .41 * c, .34 * c])
+            if h > 90:
+                T_cone(rad * .3, h * .28, a, lat, fwd, GROUND + h * .72, [.95, .95, .97])
+            fwd += rnd.uniform(24, 34)
+    # masyw zamykajacy doline / massif closing the valley
+    T_cone(85, 175, a, 0, 600, GROUND, [.45, .4, .4])
+    T_cone(26, 50, a, 0, 600, GROUND + 125, [.95, .95, .98])
+
+# ================= WODA: ocean =================
+def build_water(a):
+    backdrop(a, [.45, .72, .97], [.85, .93, .98], [.3, .55, .9])
+    sea = GROUND - 6
+    ground_fan(a, sea, [.08, .33, .6], True)
+
+    def drift(n, l0, f, ph):
+        def step(t):
+            x, z = P(a, l0 + 2.5 * math.sin(t * .35 + ph), f)
+            n.setPosition([x, sea + .06, z])
+        return step
+
+    for i in range(90):                  # grzywy fal / wave crests
+        fwd = rnd.uniform(110, 580)
+        lat = rnd.uniform(-.5, .5) * fwd
+        w = T_box([rnd.uniform(10, 40), .1, rnd.uniform(.8, 2.0)], a, lat, sea + .06, fwd,
+                  [.55, .8, .95], True)
+        anims.append(drift(w, lat, fwd, rnd.uniform(0, 6.28)))
+    T_sphere(20, a, -90, 90, 500, [1, .96, .75], unlit=True)    # slonce / sun
+    for i in range(10):                  # sloneczna sciezka / sun glitter
+        fwd = 120 + i * 46
+        T_box([rnd.uniform(6, 12) * (1 + i * .12), .1, 3.0], a, -90.0 * fwd / 500, sea + .12,
+              fwd, [1, .97, .82], True)
+    T_sphere(60, a, 170, sea, 520, [.28, .45, .3], scale=[1.6, .35, 1])   # odlegle wyspy
+    T_sphere(45, a, -230, sea, 500, [.3, .46, .32], scale=[1.5, .3, 1])
+
+# ================= OGIEN: wulkan (mniejszy i dalej) =================
+def build_fire(a):
+    backdrop(a, [.3, .13, .1], [.95, .42, .12], [.12, .06, .07])
+    ground_fan(a, GROUND, [.17, .1, .09], True)
+    lava = [1, .38, .06]
+    for i in range(12):                  # jeziora lawy / lava pools
+        fwd = rnd.choice([rnd.uniform(120, 270), rnd.uniform(500, 570)])
+        lat = rnd.uniform(-.45, .45) * fwd
+        T_box([rnd.uniform(25, 70), .1, rnd.uniform(10, 30)], a, lat, GROUND + .06, fwd, lava, True,
+              yaw_extra=rnd.uniform(-30, 30))
+    V, R, H = 380.0, 95.0, 95.0
+    T_cone(R, H, a, 0, V, GROUND, [.24, .17, .15])
+    T_cone(R * .2 * 1.08, H * .2, a, 0, V, GROUND + H * .8, [1, .28, .05], True)
+    apex = GROUND + H
+    T_sphere(7, a, 0, apex + 1, V, [1, .75, .3], unlit=True)
+    L = math.hypot(R, H)
+    slope = math.degrees(math.atan2(H, R))
+    for phi_deg in (-24, -9, 6, 21):     # strumienie lawy po zboczu / lava streams
+        phi = math.radians(phi_deg)
+        hr = R * .5 + .8 * H / L
+        yc = H * .5 + .8 * R / L
+        T_box([4.5, .4, L * .88], a, hr * math.sin(phi), GROUND + yc, V - hr * math.cos(phi),
+              lava, True, pitch=-slope, yaw_extra=-phi_deg)
+
+    def smoke(n, r0, ph, dx):
+        def step(t):
+            u = (t * .03 + ph) % 1.0
+            x, z = P(a, dx + u * 110, V)
+            n.setPosition([x, apex + 8 + u * 45, z])
+            s = r0 * (.6 + u * 1.4)
+            n.setScale([s, s * .8, s])
+        return step
+
+    for i in range(14):                  # slup dymu / smoke plume
+        n = T_sphere(1, a, 0, apex, V, [.18, .16, .17], unlit=True, alpha=.75)
+        anims.append(smoke(n, rnd.uniform(12, 26), i / 14.0, rnd.uniform(-8, 8)))
+
+    def ember(n, l0, ph, spd):
+        def step(t):
+            u = (t * spd + ph) % 1.0
+            x, z = P(a, l0 + u * 30, V)
+            n.setPosition([x, apex + u * 50, z])
+        return step
+
+    for i in range(30):                  # iskry / embers
+        n = T_sphere(1.6, a, 0, apex, V, [1, .6, .2], unlit=True)
+        anims.append(ember(n, rnd.uniform(-12, 12), rnd.uniform(0, 1), rnd.uniform(.03, .06)))
+    for i in range(14):                  # chmury popiolu / ash clouds
+        fwd = rnd.uniform(300, 520)
+        T_sphere(rnd.uniform(40, 80), a, rnd.uniform(-.4, .4) * fwd, rnd.uniform(30, 90), fwd,
+                 [.2, .15, .15], scale=[1, .3, 1], unlit=True, alpha=.8)
+
+# ================= POWIETRZE: latajace wyspy-stozki i przepastne niziny =================
+def gcone(g, radius, height, x, base_y, z, color, flip=False):
+    """Stozek w grupie g (grupa musi byc jeszcze w punkcie 0,0,0). flip = czubkiem w dol."""
+    n = vizshape.addCone(radius=radius, height=height)
+    n.setParent(g)
+    n.color(color)
+    n.setPosition([0, 0, 0])
+    if flip:
+        n.setEuler([0, 180, 0])
+    try:
+        bb = n.getBoundingBox()
+        dy = base_y - (bb.ymax if flip else bb.ymin)
+    except Exception:
+        dy = base_y - height / 2.0 if flip else base_y + height / 2.0
+    n.setPosition([x, dy, z])
+    return n
+
+def gsphere(g, r, pos, scale, color):
+    n = vizshape.addSphere(radius=r, slices=14, stacks=10)
+    n.setParent(g)
+    n.setPosition(pos)
+    n.setScale(scale)
+    n.color(color)
+    return n
+
+def build_air(a):
+    backdrop(a, [.42, .68, .97], [.9, .95, 1.0], [.25, .5, .9])
+    low = GROUND - 45
+    ground_fan(a, low, [.5, .66, .55], True)
+    for i in range(50):                  # pola i rzeki w dole / fields and rivers far below
+        fwd = rnd.uniform(200, 600)
+        lat = rnd.uniform(-.5, .5) * fwd
+        col = rnd.choice([[.45, .65, .38], [.62, .72, .45], [.4, .6, .8], [.55, .5, .4]])
+        T_box([rnd.uniform(25, 80), .1, rnd.uniform(25, 80)], a, lat, low + .06, fwd, col, True,
+              yaw_extra=rnd.uniform(0, 90))
+
+    def cdrift(n, l0, f, y, ph):
+        def step(t):
+            x, z = P(a, l0 + 6 * math.sin(t * .05 + ph), f)
+            n.setPosition([x, y, z])
+        return step
+
+    for i in range(40):                  # chmury / clouds
+        fwd = rnd.uniform(100, 560)
+        lat = rnd.uniform(-.5, .5) * fwd
+        y = rnd.uniform(-85, -20)
+        n = T_sphere(rnd.uniform(18, 45), a, lat, y, fwd, [1, 1, 1], scale=[1.8, .3, 1.2],
+                     unlit=True, alpha=.88)
+        anims.append(cdrift(n, lat, fwd, y, rnd.uniform(0, 6.28)))
+
+    def bob(g, x, y, z, ph):
+        def step(t):
+            g.setPosition([x, y + 1.5 * math.sin(t * .3 + ph), z])
+        return step
+
+    for i in range(9):                   # wyspy: odwrocone stozki porosniete zielenia
+        fwd = rnd.uniform(130, 440)
+        lat = rnd.uniform(-.4, .4) * fwd
+        y = rnd.uniform(-30, 45)
+        r = rnd.uniform(10, 26)
+        g = viz.addGroup()
+        g.setParent(tower)
+        gcone(g, r * .7, r * 2.0, 0, -.02 * r, 0, [.45, .36, .28], flip=True)   # skalny czubek
+        gcone(g, r * 1.03, r * 1.39, 0, 0, 0, [.3, .5, .2], flip=True)          # zielony stozek
+        gsphere(g, r * 1.03, [0, 0, 0], [1, .12, 1], [.35, .62, .25])           # laka
+        for hx, hz in ((.3, .2), (-.35, -.1), (.05, -.4)):                       # pagorki
+            gsphere(g, r * .4, [hx * r, .08 * r, hz * r], [1, .35, 1], [.3, .55, .22])
+        for t in range(8):               # drzewa / trees
+            ang_t = rnd.uniform(0, 6.28)
+            dist = rnd.uniform(0, .75) * r
+            gcone(g, r * .07, r * rnd.uniform(.22, .34), dist * math.cos(ang_t), .1 * r,
+                  dist * math.sin(ang_t), [.1, .35, .12])
+        for t in range(5):               # krzaki / bushes
+            ang_t = rnd.uniform(0, 6.28)
+            dist = rnd.uniform(0, .8) * r
+            gsphere(g, r * .07, [dist * math.cos(ang_t), .13 * r, dist * math.sin(ang_t)],
+                    [1, .8, 1], [.45, .7, .25])
+        if i % 3 == 0:                   # wodospad / waterfall
+            fall = vizshape.addCylinder(height=60, radius=max(.3, r * .04))
+            fall.setParent(g)
+            fall.setPosition([r * .55, -30, 0])
+            fall.color(.8, .92, 1)
+            fall.disable(viz.LIGHTING)
+            fall.alpha(.7)
+        x, z = P(a, lat, fwd)
+        g.setPosition([x, y, z])
+        anims.append(bob(g, x, y, z, rnd.uniform(0, 6.28)))
+
+import traceback
+for _build, _kind in ((build_earth, 'earth'), (build_water, 'water'),
+                      (build_fire, 'fire'), (build_air, 'air')):
+    try:
+        _build(TOWER_ANG[_kind])
+    except Exception:
+        print('BLAD BUDOWY KRAJOBRAZU / LANDSCAPE BUILD ERROR:', _kind)
+        traceback.print_exc()
 
 try:
     viz.MainView.getHeadLight().intensity(.7)
@@ -324,11 +694,12 @@ def set_place(p):
     tower.visible(viz.ON if p == 'TOWER' else viz.OFF)
     if p == 'GALLERY':
         viz.clearcolor(.02, .02, .04)
-        viz.fog(0)
     else:
-        viz.clearcolor(.78, .7, .6)
-        viz.fogcolor(.78, .7, .6)
-        viz.fog([60, 320])
+        viz.clearcolor(.55, .72, .95)
+        try:
+            viz.clip(.1, 1200)
+        except Exception:
+            pass
     print('PLACE / MIEJSCE:', p)
 
 def toggle_place():
@@ -364,7 +735,7 @@ def update_hud():
     else:
         left = max(0, int(SESSION_SECONDS - (time.monotonic() - started)))
         s = '%d:%02d' % (left // 60, left % 60)
-    hud.message('%s | %s | T: zmień miejsce' % (place, s))
+    hud.message('%s | %s | T: miejsce | strzałki: rozglądanie' % (place, s))
 
 vizact.onkeydown('t', toggle_place)
 # ----------------------------------
