@@ -1,6 +1,235 @@
-[w   0.3] Desktop / Monitor
-[w   0.3] nav: старт [0.0, 1.600000023841858, 0.6000000238418579]
-[w   0.3] room2: маленькая комната 6.0 x 5.0 x 2.8 м
+[w   0.4] Desktop / Monitor
+[w   0.4] nav: старт [0.0, 1.600000023841858, 0.0]
+[w   0.4] room2: круглая комната, диаметр 6.0 м, высота 2.8 м
 [w   0.5] svet2: светильников над холстами: 5
 [w   0.5] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=True
 [w  45.0] AUTOTEST DONE
+[w  31.0] Desktop / Monitor
+[w  31.0] nav: старт [0.0, 1.600000023841858, 0.0]
+[w  31.5] room2: круглая комната, диаметр 10.12 м, высота 5.05 м, модель viz.VizChild(3)
+[w  31.6] svet2: светильников над холстами: 5
+[w  31.6] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w   4.8] Desktop / Monitor
+[w   4.8] nav: старт [0.0, 1.600000023841858, 0.0]
+[w   5.3] room2: круглая комната, диаметр 10.12 м, высота 5.05 м, модель viz.VizChild(3)
+[w   5.3] svet2: светильников над холстами: 5
+[w   5.4] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w  28.5] Desktop / Monitor
+[w  28.5] nav: старт [0.0, 1.600000023841858, 0.0]
+[w  29.9] room2: комнат: 3, шаг центров 14.0 м, ширина прохода 3.880000000000001 м
+[w  30.0] svet2: картин в центрах комнат: 3
+[w  30.1] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w  72.7] exit requested
+[w  14.5] Desktop / Monitor
+[w  14.5] nav: старт [0.0, 1.600000023841858, -3.5]
+[w  15.7] room2: комнат: 3, шаг центров 14.0 м, ширина прохода 3.880000000000001 м
+[w  15.8] svet2: картин в центрах комнат: 3
+[w  15.8] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w  47.3] Desktop / Monitor
+[w  47.3] nav: старт [0.0, 1.600000023841858, -4.0]
+[w  48.7] room2: комнат: 3, шаг центров 14.0 м, ширина прохода 3.880000000000001 м
+[w  48.8] svet2: картин в центрах комнат: 3
+[w  48.8] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w   3.2] Desktop / Monitor
+[w   3.2] nav: старт [0.0, 1.600000023841858, -4.0]
+[w   4.4] room2: комнат: 3, шаг центров 14.0 м, ширина прохода 3.880000000000001 м
+[w   4.5] svet2: картин в центрах комнат: 3
+[w   4.5] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w   1.8] Desktop / Monitor
+[w   1.8] nav: старт [0.0, 1.600000023841858, -4.0]
+[w   3.1] room2: комнат: 3, шаг центров 14.0 м, ширина прохода 3.880000000000001 м
+[w   3.1] svet2: картин в центрах комнат: 3
+[w   3.2] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w  57.6] exit requested
+[w   4.2] Desktop / Monitor
+[w   4.2] nav: старт [7.0, 1.600000023841858, 0.0]
+[w   5.4] room2: комнат: 3, шаг центров 14.0 м, ширина прохода 3.880000000000001 м
+[w   5.5] svet2: картин в центрах комнат: 3
+[w   5.5] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w  52.0] Desktop / Monitor
+[w  52.0] nav: старт [0.0, 1.600000023841858, -4.0]
+[w  53.3] room2: комнат: 3, шаг центров 14.0 м, ширина прохода 3.880000000000001 м
+[w  53.4] svet2: картин в центрах комнат: 3
+[w  53.4] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w 142.6] exit requested
+[w   1.9] Desktop / Monitor
+[w   1.9] nav: старт [7.0, 1.600000023841858, 0.0]
+[w   3.0] room2: комнат: 3, шаг центров 14.0 м, ширина прохода 3.880000000000001 м
+[w   3.1] svet2: картин в центрах комнат: 2
+[w   3.1] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w   1.8] Desktop / Monitor
+[w   1.8] nav: старт [4.5, 1.600000023841858, 0.0]
+[w   3.1] room2: комнат: 3, шаг центров 14.0 м, ширина прохода 3.880000000000001 м
+[w   3.1] svet2: картин в центрах комнат: 2
+[w   3.2] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w   2.8] Desktop / Monitor
+[w   2.8] nav: старт [7.0, 1.600000023841858, 0.0]
+[w   4.0] room2: комнат: 3, шаг центров 14.0 м, ширина прохода 3.880000000000001 м
+[w   4.1] svet2: картин в центрах комнат: 2
+[w   4.1] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w 226.0] Desktop / Monitor
+[w 226.0] nav: старт [0.0, 1.600000023841858, -4.0]
+[w 227.2] room2: комнат: 3, шаг центров 14.0 м, ширина прохода 3.880000000000001 м
+[w 227.3] svet2: картин в центрах комнат: 2
+[w 227.3] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w 382.8] exit requested
+[w   1.3] Desktop / Monitor
+[w   1.4] komnata / room: gallery.osgb (demo Vizard)
+[w   1.4] svet: зал затемнён вуалью; светильники над картинами
+[w   1.4] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w   0.4] Desktop / Monitor
+[w   0.4] nav: старт [0.0, 1.600000023841858, -4.0]
+[w   1.7] room2: комнат: 3, шаг центров 14.0 м, ширина прохода 3.880000000000001 м
+[w   1.8] svet2: картин в центрах комнат: 2
+[w   1.8] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=True
+[w   8.0] AUTOTEST DONE
+[w  52.3] Desktop / Monitor
+[w  52.3] nav: старт [0.0, 1.600000023841858, -4.0]
+[w  53.5] room2: комнат: 3, шаг центров 14.0 м, ширина прохода 3.880000000000001 м
+[w  53.6] svet2: картин в центрах комнат: 2
+[w  53.6] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w   1.3] Desktop / Monitor
+[w   1.3] nav: старт [0.0, 1.600000023841858, -4.0]
+[w   2.4] room2: комнат: 3, шаг центров 14.0 м, ширина прохода 3.880000000000001 м
+[w   2.4] svet2: картин в центрах комнат: 2
+[w   2.4] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w   0.3] Desktop / Monitor
+[w   0.3] nav: старт [0.0, 1.600000023841858, -4.0]
+[w   1.4] room2: комнат: 3, шаг центров 14.0 м, ширина прохода 3.880000000000001 м
+[w   1.5] svet2: картин в центрах комнат: 2
+[w   1.5] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=True
+[w   8.0] AUTOTEST DONE
+[w  39.5] Desktop / Monitor
+[w  39.5] nav: старт [0.0, 1.600000023841858, -4.0]
+[w  40.7] room2: комнат: 3, шаг центров 14.0 м, ширина прохода 3.880000000000001 м
+[w  40.7] svet2: картин в центрах комнат: 2
+[w  40.8] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w   1.2] Desktop / Monitor
+[w   1.3] nav: старт [0.0, 1.600000023841858, 4.0]
+[w   2.5] room2: комнат: 3, шаг центров 14.0 м, ширина прохода 3.880000000000001 м
+[w   2.5] svet2: картин в центрах комнат: 2
+[w   2.5] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w   1.3] Desktop / Monitor
+[w   1.3] nav: старт [0.0, 1.600000023841858, 4.0]
+[w   2.4] room2: комнат: 3, шаг центров 14.0 м, ширина прохода 3.880000000000001 м
+[w   2.5] svet2: картин в центрах комнат: 2
+[w   2.5] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w   2.2] Desktop / Monitor
+[w   2.3] nav: старт [0.0, 1.600000023841858, 4.0]
+[w   3.3] room2: комнат: 3, шаг центров 14.0 м, длина коридора 3.880000000000001 м
+[w   3.4] svet2: картин в центрах комнат: 2
+[w   3.4] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w   1.3] Desktop / Monitor
+[w   1.3] nav: старт [0.0, 1.600000023841858, -3.5]
+[w   2.4] room3: комнат: 3, шаг центров 14.0 м, длина коридора 3.878 м
+[w   2.5] svet2: картин в центрах комнат: 2
+[w   2.5] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w   1.3] Desktop / Monitor
+[w   1.3] nav: старт [0.0, 1.600000023841858, -3.5]
+[w   2.4] room3: комнат: 3, шаг центров 14.0 м, длина коридора 3.878 м
+[w   2.4] svet2: картин в центрах комнат: 2
+[w   2.4] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w  32.7] exit requested
+[w   1.3] Desktop / Monitor
+[w   1.3] nav: старт [0.0, 1.600000023841858, -3.5]
+[w   2.4] room3: комнат: 3, шаг центров 14.0 м, длина коридора 3.878 м
+[w   2.5] svet2: картин в центрах комнат: 2
+[w   2.5] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w 140.6] exit requested
+[w   1.3] Desktop / Monitor
+[w   1.3] nav: старт [0.0, 1.600000023841858, 3.5]
+[w   2.4] room3: комнат: 3, шаг центров 14.0 м, длина коридора 3.878 м
+[w   2.4] svet2: картин в центрах комнат: 2
+[w   2.4] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w  10.2] exit requested
+[w   0.0] XR_POS0 вне допустимой области, беру стандартный старт
+[w   1.2] Desktop / Monitor
+[w   1.2] nav: старт [5.0, 1.600000023841858, 3.5]
+[w   2.3] room3: комнат: 3, шаг центров 14.0 м, длина коридора 3.878 м
+[w   2.3] svet2: картин в центрах комнат: 2
+[w   2.4] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w   6.0] exit requested
+[w   1.2] Desktop / Monitor
+[w   1.2] nav: старт [0.0, 6.599999904632568, 3.5]
+[w   2.3] room3: комнат: 3, шаг центров 14.0 м, длина коридора 3.878 м
+[w   2.3] svet2: картин в центрах комнат: 2
+[w   2.3] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w   9.0] exit requested
+[w   0.0] XR_POS0 вне допустимой области, беру стандартный старт
+[w   0.9] Desktop / Monitor
+[w   0.9] nav: старт [0.0, 1.600000023841858, 13.5]
+[w   2.0] room3: комнат: 3, шаг центров 14.0 м, длина коридора 3.878 м
+[w   2.0] svet2: картин в центрах комнат: 2
+[w   2.0] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w  16.5] exit requested
+[w   1.7] Desktop / Monitor
+[w   1.7] nav: старт [0.0, 1.600000023841858, 16.5]
+[w   2.8] room3: комнат: 3, шаг центров 14.0 м, длина коридора 3.878 м
+[w   2.8] svet2: картин в центрах комнат: 2
+[w   2.8] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False
+[w   1.6] Desktop / Monitor
+[w   1.6] nav: старт [0.0, 1.600000023841858, -24.5]
+[w   3.2] rooms: 4, шаг центров 14.0 м, длина коридора 3.878 м
+[w   3.3] paintings: 4
+[w   3.4] panels: 4
+[w   3.5] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False, CHEAT=False
+[w  10.5] enter panel 1
+[w  16.4] panel 1: OK (ok)
+[w  16.4] solved: [True, False, False, False]
+[w  17.6] leave panel
+[w  18.4] gate 0 open
+[w  38.2] exit requested
+[w   1.2] Desktop / Monitor
+[w   1.2] nav: старт [0.0, 1.600000023841858, -24.5]
+[w   2.6] rooms: 4, шаг центров 14.0 м, длина коридора 3.878 м
+[w   2.7] paintings: 4
+[w   2.7] нет таблички C:\Users\kulik\Documents\GitHub\XR-soVaa15\experiences\students\s36299-dk\assets\plaque_1.png (tools/make_plaques.py)
+[w   2.7] нет таблички C:\Users\kulik\Documents\GitHub\XR-soVaa15\experiences\students\s36299-dk\assets\plaque_2.png (tools/make_plaques.py)
+[w   2.7] нет таблички C:\Users\kulik\Documents\GitHub\XR-soVaa15\experiences\students\s36299-dk\assets\plaque_3.png (tools/make_plaques.py)
+[w   2.7] нет таблички C:\Users\kulik\Documents\GitHub\XR-soVaa15\experiences\students\s36299-dk\assets\plaque_4.png (tools/make_plaques.py)
+[w   2.9] panels: 4
+[w   2.9] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False, CHEAT=False
+[w  11.4] enter panel 1
+[w  16.0] panel 1: OK (ok)
+[w  16.0] solved: [True, False, False, False]
+[w  17.2] leave panel
+[w  18.0] gate 0 open
+[w  31.5] enter panel 2
+[w  36.3] panel 2: wrong (missed hexagon (node))
+[w  43.3] panel 2: wrong (missed hexagon (node))
+[w  47.7] leave panel
+[w  50.1] enter panel 2
+[w  57.3] panel 2: wrong (missed hexagon (node))
+[w  59.6] leave panel
+[w  63.1] exit requested
+[w   1.6] Desktop / Monitor
+[w   1.6] nav: старт [0.0, 1.600000023841858, -24.5]
+[w   3.0] rooms: 4, шаг центров 14.0 м, длина коридора 3.878 м
+[w   3.1] paintings: 4
+[w   3.3] panels: 4
+[w   3.4] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=False, CHEAT=False
+[w  16.3] enter panel 1
+[w  18.5] panel 1: OK (ok)
+[w  18.5] solved: [True, False, False, False]
+[w  19.3] leave panel
+[w  20.5] gate 0 open
+[w  28.8] enter panel 2
+[w  33.9] panel 2: OK (ok)
+[w  33.9] solved: [True, True, False, False]
+[w  35.1] leave panel
+[w  35.9] gate 1 open
+[w  44.7] enter panel 3
+[w  56.1] panel 3: OK (ok)
+[w  56.1] solved: [True, True, True, False]
+[w  57.3] leave panel
+[w  58.1] gate 2 open
+[w  71.4] enter panel 4
+[w  74.2] leave panel
+[w  76.8] enter panel 4
+[w 103.2] panel 4: wrong (squares of different colors are not separated)
+[w 118.0] panel 4: wrong (squares of different colors are not separated)
+[w 126.3] panel 4: wrong (squares of different colors are not separated)
+[w 141.6] panel 4: wrong (squares of different colors are not separated)
+[w 165.7] panel 4: wrong (squares of different colors are not separated)
+[w 167.4] leave panel
+[w 175.9] exit requested
