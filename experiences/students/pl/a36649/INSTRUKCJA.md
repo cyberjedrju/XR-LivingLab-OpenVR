@@ -3,6 +3,7 @@
 # Minimalny szablon Vizarda
 
 Otwórz [main.py](../main.py) w Vizardzie 8.3.1, naciśnij F5 i wybierz Desktop lub VR.
+
 Scena zawiera podłogę, siatkę i trzy kolorowe punkty orientacyjne. Nie wymaga zewnętrznych plików.
 
 | Klawiatura | Kontroler Quest | Działanie |
