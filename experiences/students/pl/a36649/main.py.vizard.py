@@ -137,7 +137,9 @@ def load_audio_safe(path, volume=1.0, loop=False):
     return None
 
 # Balans: muzyka cicho w tle (25%), lektor wyraźnie głośniej (100%)
-music = load_audio_safe('assets/clair_de_lune.wav', volume=0.25, loop=True)
+music = load_audio_safe('assets/clair_de_lune.mp3', volume=0.25, loop=True)
+
+
 voice_intro = load_audio_safe('assets/instrukcja_etap1.wav', volume=1.0)
 voice_ex = load_audio_safe('assets/instrukcja_etap2.wav', volume=1.0)
 voice_end = load_audio_safe('assets/instrukcja_etap3.wav', volume=1.0)
