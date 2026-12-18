@@ -161,7 +161,11 @@ else:
 
 ENV = 'GALLERY'
 
-ENV_ROOT = os.environ.get("VIZARD_ENV_ROOT", os.path.join(os.path.dirname(os.path.abspath(__file__)), "VizardEnvironments"))
+# All project paths are relative to the script, not the working directory.
+PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
+ENV_ROOT = os.environ.get("VIZARD_ENV_ROOT") or os.path.join(PROJECT_DIR, "VizardEnvironments")
+if not os.path.isabs(ENV_ROOT):
+    ENV_ROOT = os.path.join(PROJECT_DIR, ENV_ROOT)
 
 ENVIRONMENTS = {
 
@@ -225,20 +229,54 @@ ENVIRONMENTS = {
 # LADOWANIE
 # ============================================================
 
-MODEL_PATH = os.path.join(
-    ENV_ROOT,
-    ENVIRONMENTS[ENV]
-)
+# Prefer the existing environment collection, then project-local assets,
+# then Vizard's own resource search path (including installed models).
+model_parts = ENVIRONMENTS[ENV].replace('\\', '/').split('/')
+model_name = model_parts[-1]
+candidates = [
+    os.path.join(ENV_ROOT, *model_parts),
+    os.path.join(PROJECT_DIR, 'assets', model_name),
+    os.path.join(PROJECT_DIR, model_name),
+]
+try:
+    resource = viz.res.getFullPath(model_name)
+    if resource:
+        candidates.append(resource)
+except Exception as error:
+    print('Vizard resource lookup:', error)
+try:
+    install_dir = viz.res.getVizardPath()
+    if install_dir:
+        candidates.extend([
+            os.path.join(install_dir, 'resources', model_name),
+            os.path.join(install_dir, 'examples', 'gallery', model_name),
+        ])
+except Exception as error:
+    print('Vizard installation lookup:', error)
 
 print("Loading environment:", ENV)
-print("File:", MODEL_PATH)
-
-# Use the installed model if available; otherwise create a self-contained gallery.
-# Uzyj legalnie pozyskanego modelu albo proceduralnej galerii bez zasobow.
 gallery = None
-if os.path.isfile(MODEL_PATH):
-    gallery = viz.addChild(MODEL_PATH)
-elif ENV == 'GALLERY':
+MODEL_PATH = None
+seen_paths = set()
+for candidate in candidates:
+    candidate = os.path.normpath(candidate)
+    key = os.path.normcase(os.path.abspath(candidate))
+    if key in seen_paths:
+        continue
+    seen_paths.add(key)
+    if not os.path.isfile(candidate):
+        continue
+    try:
+        model = viz.addChild(candidate)
+        if model is not None and model != viz.NULL:
+            gallery = model
+            MODEL_PATH = candidate
+            print('Model loaded / Zaladowano model:', MODEL_PATH)
+            break
+    except Exception as error:
+        print('Model load failed / Blad ladowania:', candidate, error)
+
+if gallery is None and ENV == 'GALLERY':
     print('Model missing / Brak modelu: procedural gallery / galeria proceduralna')
     def room_box(size, pos, color):
         obj = vizshape.addBox(size=size)
@@ -253,8 +291,8 @@ elif ENV == 'GALLERY':
         room_box([1.7,1.25,.12],[x,1.65,8.85],[.16,.16,.16])
         room_box([1.55,1.1,.14],[x,1.65,8.76],color)
         room_box([.65,.65,.16],[x-.2,1.65,8.66],[.82,.77,.55])
-else:
-    raise RuntimeError('Missing model / Brak modelu: ' + MODEL_PATH)
+elif gallery is None:
+    raise RuntimeError('Missing model / Brak modelu: ' + model_name + '\nSearched / Szukano: ' + '; '.join(candidates))
 
 # ============================================================
 # HELPERS

@@ -6,9 +6,11 @@ September 2026 perception and interaction prototype. Vizard 8.3.1, Windows, Ques
 
 Open [gallery_hands_art_hallucination_quest3_09.py](../gallery_hands_art_hallucination_quest3_09.py), press F5 and select Desktop or VR (OpenXR). If the default gallery model is missing, a procedural room with geometric panels is generated.
 
-## Optional original model
+## Automatic gallery loading
 
-Place legally obtained gallery.osgb and its dependencies in `VizardEnvironments/worldviz_builtin/` next to the script, or set VIZARD_ENV_ROOT to the parent folder. Other environment selections require their models.
+After cloning the repository and running the script in Vizard, no installation-specific paths are required. The script first checks `VizardEnvironments/worldviz_builtin/gallery.osgb` (or the optional `VIZARD_ENV_ROOT`), then `assets/gallery.osgb` and `gallery.osgb` next to the script, followed by the installed Vizard resource library. The console reports the loaded model path. If no model is available, a procedural gallery is generated.
+
+Place your own models and dependencies in `assets/` or retain the existing `VizardEnvironments/` structure. Do not redistribute WorldViz models without verifying redistribution rights. Other `ENV` selections require the corresponding models.
 
 ## Controls
 

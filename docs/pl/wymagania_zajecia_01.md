@@ -13,6 +13,8 @@ Uruchomić środowisko pracy i przygotować własny projekt indywidualny.
 - [ ] Krótki opis wybranego środowiska, celu psychologicznego i planowanej roli sztuki.
 - [ ] Własna dokumentacja PL i EN oraz rejestry zasobów (mogą być robocze); dane autorstwa i licencja według [wzoru](wzor_dokumentacji_doswiadczenia.md).
 
+- [ ] Wybór jednego ćwiczenia z [katalogu CBT i MBCT](katalog_cwiczen_psychologicznych.md) lub własnego pomysłu z uzasadnieniem psychologicznym; połączenie go z wybranym [środowiskiem artystycznym](pomysly_na_srodowiska.md).
+
 ## Oddanie
 Pierwszy commit i push, jeden Draft Pull Request do main głównego repozytorium (lub uzgodniona ścieżka niepubliczna). Sprawdź Files changed: wyłącznie Twój katalog. Podaj wyniki testów i plan dalszych prac.
 

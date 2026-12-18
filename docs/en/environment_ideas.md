@@ -50,6 +50,8 @@ The river gallery sits between realism and fantasy. Avoid forced camera motion a
 
 ## From environment to exercise
 
+Choose an exercise from the [CBT and MBCT psychological exercise catalogue](psychological_exercises_catalogue.md) and match it to an environment.
+
 Choose a mechanism (mindfulness, cognitive defusion, flexible attention, agency or emotion regulation). Define the user's activity, the role of art and how the predicted effect could be evaluated. [Leaves on a Stream](../../examples/leaves_on_stream/en/README.md) is a defusion metaphor, not a validated clinical intervention. A small scene with lawful assets, a panorama or simple objects is sufficient.
 
 Source: XR Living Lab concept presentation and catalogue. Descriptions have been shortened. The three original concept storyboards are included as teaching illustrations; they are not automatically licensed under GPL-3.0. Verify rights before further redistribution.

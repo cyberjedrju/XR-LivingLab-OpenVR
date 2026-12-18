@@ -23,6 +23,8 @@ Co tydzień przesyłaj postęp do swojej gałęzi i aktualizuj jeden roboczy Pul
 
 [Katalog pomysłów na środowiska realistyczne i wykraczające poza realizm](../docs/pl/pomysly_na_srodowiska.md)
 
+[Katalog ćwiczeń psychologicznych w VR – CBT i MBCT](../docs/pl/katalog_cwiczen_psychologicznych.md)
+
 ## Wymagania na kolejne etapy
 
 - [Zajęcia 1 – uruchomienie i koncepcja](../docs/pl/wymagania_zajecia_01.md)

@@ -50,6 +50,8 @@ Rzeka jako ruchoma galeria jest propozycją na pograniczu realizmu i fantazji. U
 
 ## Od środowiska do ćwiczenia
 
+Wybierz ćwiczenie z [katalogu ćwiczeń psychologicznych CBT i MBCT](katalog_cwiczen_psychologicznych.md) i dopasuj je do środowiska.
+
 Wybierz mechanizm (np. uważność, defuzja poznawcza, elastyczne kierowanie uwagą, poczucie sprawczości lub regulacja emocji). Określ, co użytkownik robi, jaką rolę pełni dzieło i jak można sprawdzić przewidywany efekt. Przykład [Liście na strumieniu](../../examples/leaves_on_stream/pl/INSTRUKCJA.md) pokazuje metaforę defuzji; nie jest zwalidowaną interwencją kliniczną. Nie trzeba modelować całego świata: wystarczy fragment sceny, legalne zasoby, panorama lub proste obiekty.
 
 Materiały źródłowe: prezentacja „lista środowisk i obiektów do wymodelowania” oraz „Katalog krótkich doświadczeń VR do warsztatów partycypacyjnych” XR Living Lab IP PAN. Opisy skrócono. Trzy oryginalne storyboardy koncepcyjne pochodzą z prezentacji Living Lab; udostępniono je jako ilustracje dydaktyczne. Nie stanowią zasobów objętych automatycznie licencją GPL-3.0; przed dalszą redystrybucją sprawdź prawa do grafik.

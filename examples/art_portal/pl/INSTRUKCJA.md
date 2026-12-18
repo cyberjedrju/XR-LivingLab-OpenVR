@@ -6,9 +6,11 @@ Prototyp percepcji i interakcji z września 2026 r. Vizard 8.3.1, Windows, Quest
 
 Otwórz [gallery_hands_art_hallucination_quest3_09.py](../gallery_hands_art_hallucination_quest3_09.py), naciśnij F5 i wybierz Desktop lub VR (OpenXR). Jeśli brakuje domyślnego modelu galerii, zostanie utworzone proceduralne pomieszczenie z geometrycznymi panelami.
 
-## Opcjonalny oryginalny model
+## Automatyczne ładowanie galerii
 
-Umieść legalnie pozyskany gallery.osgb i zależności w `VizardEnvironments/worldviz_builtin/` obok skryptu lub ustaw VIZARD_ENV_ROOT na katalog nadrzędny. Inne środowiska wymagają odpowiednich modeli.
+Po sklonowaniu repozytorium i uruchomieniu skryptu w Vizardzie nie musisz ustawiać ścieżek do własnej instalacji. Program najpierw sprawdza `VizardEnvironments/worldviz_builtin/gallery.osgb` (lub opcjonalny `VIZARD_ENV_ROOT`), następnie `assets/gallery.osgb` i `gallery.osgb` obok skryptu, a później bibliotekę zasobów zainstalowanego Vizarda. W konsoli pojawi się ścieżka wczytanego modelu. Jeśli model nie jest dostępny, zostanie utworzona galeria proceduralna.
+
+Własne modele i ich zależności umieszczaj w katalogu `assets/` lub zachowaj dotychczasową strukturę `VizardEnvironments/`. Nie publikuj modeli WorldViz bez sprawdzenia praw do redystrybucji. Inne środowiska wybierane przez `ENV` wymagają odpowiednich modeli.
 
 ## Sterowanie
 

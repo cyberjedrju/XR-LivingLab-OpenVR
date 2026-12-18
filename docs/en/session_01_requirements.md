@@ -13,6 +13,8 @@ Set up the working environment and start an individual project.
 - [ ] Briefly describe the environment, psychological objective and intended role of art.
 - [ ] Draft PL and EN documentation and asset registers; authorship and license information using the [template](experience_readme_template.md).
 
+- [ ] Choose one exercise from the [CBT and MBCT catalogue](psychological_exercises_catalogue.md) or propose your own with a psychological rationale; combine it with an [artistic environment](environment_ideas.md).
+
 ## Submission
 First commit and push, one draft PR to upstream main (or the agreed non-public route). Check Files changed: only your directory. Report tests and next steps.
 

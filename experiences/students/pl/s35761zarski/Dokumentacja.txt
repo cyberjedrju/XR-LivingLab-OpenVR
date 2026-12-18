@@ -1,0 +1,12 @@
+Cel - stworzenie środowiska VR do odpalenia w programie Vizard
+Zakres - działające środowisko VR stworzone w celu wywołania efektu psychologicznego
+
+Opis projektu - Srodowisko VR składa się z pokoju z 6 oknami. Za każdym oknem widać co innego. W przyszłości jednym z pomysłów jest dodanie różnego podkładu dźwiękowego w zależności od tego przy którym oknie się stoi/patrzy.
+Celem projektu jest wywołanie spokoju u użytkownika poprzez osadzenie go w różnych środowiskach i pokazania mu różnorodności świata.
+
+Aktualny stan projektu - Stworzono podstawowe środowisko - pokój i 6 widoków zza okien
+
+Przyszłe poprawki  i plany:
+- poprawienie widoku zza okien
+- dodanie oprawy dźwiękowej
+- wykończenie pokoju
