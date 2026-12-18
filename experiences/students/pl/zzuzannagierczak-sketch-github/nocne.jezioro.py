@@ -533,22 +533,28 @@ class BoatController:
         bow = add_box([0, 0.24, 1.75], [0.75, 0.28, 0.45], [0.34, 0.22, 0.13], self.root)
         bow.setEuler([45, 0, 0])
 
-        self.board = add_box([0, 1.85, 3.4], [3.3, 0.84, 0.04], [0.05, 0.08, 0.16], self.root)
+        
+              
+        self.board = add_box([0, 2.08, 3.4], [2.05, 0.34, 0.04], [0.05, 0.08, 0.16], self.root)
+        self.board.alpha(0.55)  
+        
         self.text = viz.addText3D('')
         self.text.setParent(self.root)
         self.text.alignment(viz.ALIGN_CENTER_CENTER)
-        self.text.setPosition([0, 1.92, 3.36])
-        self.text.setScale([0.070, 0.070, 0.070])
+        self.text.setPosition([0, 2.11, 3.36])
+        self.text.setScale([0.042, 0.042, 0.042])
         self.text.color([0.95, 0.94, 0.88])
         self.text.disable(viz.LIGHTING)
 
         self.hint = viz.addText3D('Strzałki / WASD: Płyń   |   Q/E: Rozglądaj   |   M: Muzyka   |   H: Napisy   |   R: Reset')
         self.hint.setParent(self.root)
         self.hint.alignment(viz.ALIGN_CENTER_CENTER)
-        self.hint.setPosition([0, 1.55, 3.36])
-        self.hint.setScale([0.040, 0.040, 0.040])
-        self.hint.color([0.68, 0.80, 0.94])
+        self.hint.setPosition([0, 1.97, 3.36])
+        self.hint.setScale([0.026, 0.026, 0.026])
+        self.hint.color([0.75, 0.85, 0.98])
         self.hint.disable(viz.LIGHTING)
+
+
 
         if self.mode == 'VR' and self.head is not None:
             link = viz.link(self.head, viz.MainView)
