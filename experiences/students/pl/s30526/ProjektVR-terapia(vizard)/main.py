@@ -1,10 +1,13 @@
 # -*- coding: utf-8 -*-
 """VR-SoundTherapy: zakrzywiony ekran z wideo + muzyka własna (FL Studio)
-+ menu za plecami użytkownika (wybór wzrokiem).
++ ekran powitalny z instrukcją + menu za plecami użytkownika (wybór wzrokiem).
 
 Sterowanie:
-  VR / wzrok : odwróć się o 180°, patrz na przycisk ~1,5 s
-  Klawiatura : Spacja = start/pauza, R = restart, Esc = wyjście
+  VR / wzrok : na starcie patrz ~1,5 s na "Rozpocznij";
+               menu: odwróć się o 180°, patrz na przycisk ~1,5 s
+  Klawiatura : Spacja = start/pauza, R = restart, C = wyśrodkuj obraz,
+               Esc = wyjście
+  Mysz       : rozglądanie się (tylko na monitorze, bez gogli)
 """
 import math
 import viz
@@ -15,8 +18,9 @@ viz.setMultiSample(4)
 viz.go()
 
 # ================= PARAMETRY =================
-RADIUS     = 10.0           # odległość ekranu od głowy [m]
-H_FOV      = 120.0          # szerokość ekranu [stopnie]
+RADIUS     = 20.0           # odległość ekranu od głowy [m] (było 10)
+H_FOV      = 90.0           # szerokość ekranu w stopniach (było 120);
+                            # to ona decyduje, jak "blisko" wydaje się obraz
 ASPECT     = 16.0 / 9.0     # proporcje wideo (1280x720)
 V_FOV      = H_FOV / ASPECT
 SEGMENTS_H = 48
@@ -36,11 +40,56 @@ BTN_COLOR  = [0.18, 0.22, 0.30]
 BTN_HOVER  = [0.30, 0.38, 0.52]
 BAR_COLOR  = [0.65, 0.80, 0.95]
 
-viz.clearcolor(BG_COLOR)
+INTRO_DIST  = 2.5           # odległość panelu z instrukcją [m]
+PANEL_W, PANEL_H = 2.4, 2.0
+PANEL_COLOR = [0.08, 0.10, 0.16]
+TEXT_COLOR  = [0.92, 0.94, 0.97]
+TITLE_SCALE = 0.11
+TEXT_SCALE  = 0.055         # zwiększ, jeśli tekst w goglach jest za mały
 
-# Kotwica: podąża za POZYCJĄ głowy (nie obrotem). Ekran i menu są jej dziećmi.
+MOUSE_SENS  = 0.12          # czułość myszy (tryb monitora)
+
+viz.clearcolor(BG_COLOR)
+viz.MainWindow.clip(0.05, RADIUS * 3)   # ekran musi mieścić się w zasięgu kamery
+
+# ================= GOGLE VR (pełny obrót głowy) / MONITOR =================
+VR = False
+try:
+    import openvr
+    hmd = openvr.HMD()
+    if hmd.getSensor():
+        nav = viz.addGroup()
+        view_link = viz.link(nav, viz.MainView)
+        view_link.preMultLinkable(hmd.getSensor())   # yaw + pitch + roll z gogli
+        VR = True
+except Exception:
+    VR = False
+
+if not VR:
+    # Monitor: rozglądanie się myszą na boki ORAZ w górę/dół
+    viz.mouse.setOverride(viz.ON)      # wyłącza domyślną nawigację Vizarda
+    viz.mouse.setTrap(viz.ON)
+    viz.mouse.setVisible(viz.OFF)
+
+    def mouse_look(e):
+        eul = viz.MainView.getEuler(viz.HEAD_ORI)
+        eul[0] += e.dx * MOUSE_SENS
+        eul[1] = max(-85.0, min(85.0, eul[1] - e.dy * MOUSE_SENS))
+        eul[2] = 0.0
+        viz.MainView.setEuler(eul, viz.HEAD_ORI)
+    viz.callback(viz.MOUSE_MOVE_EVENT, mouse_look)
+
+def head_yaw():
+    return viz.MainView.getMatrix().getEuler()[0]
+
+# Kotwica: podąża za POZYCJĄ głowy (nie obrotem).
+# Stage: obrócony tak, by "przód" sceny był tam, gdzie patrzy użytkownik.
 anchor = viz.addGroup()
 viz.link(viz.MainView, anchor, mask=viz.LINK_POS)
+stage = viz.addGroup(parent=anchor)
+
+def recenter():
+    stage.setEuler([head_yaw(), 0, 0])
 
 # ================= ZAKRZYWIONY EKRAN =================
 def sph(yaw_deg, pitch_deg):
@@ -69,10 +118,11 @@ for j in range(SEGMENTS_V):
             viz.texCoord(uv(ii, jj))
             viz.vertex(sph(ya, pa))
 screen = viz.endLayer()
-screen.setParent(anchor)
+screen.setParent(stage)
 screen.disable(viz.LIGHTING)
 screen.disable(viz.CULL_FACE)
 screen.disable(viz.INTERSECTION)
+screen.visible(False)          # pojawia się dopiero po starcie sesji
 
 # ================= WIDEO + MUZYKA =================
 video = viz.addVideo('video/sfera360.wmv')
@@ -82,7 +132,16 @@ music = viz.addAudio('audio/muzyka.wav')
 music.volume(0.0)
 
 # status: 'idle' (przed startem), 'playing', 'paused', 'finished', 'exiting'
-S = {'status': 'idle', 'vol': 0.0, 'target': 0.0, 'elapsed': 0.0}
+S = {'status': 'idle', 'vol': 0.0, 'target': 0.0, 'elapsed': 0.0,
+     'intro': True}
+
+def hide_intro():
+    if not S['intro']:
+        return
+    S['intro'] = False
+    intro.visible(False)
+    start_btn['node'].disable(viz.INTERSECTION)
+    screen.visible(True)
 
 def do_start():
     """Start od początku albo wznowienie po pauzie."""
@@ -100,6 +159,9 @@ def do_pause():
         S['status'] = 'paused'
 
 def do_restart():
+    if S['status'] == 'exiting':
+        return
+    hide_intro()
     video.stop(); music.stop()
     S['elapsed'] = 0.0
     S['vol'] = 0.0
@@ -139,42 +201,105 @@ def tick():
     music.volume(S['vol'])
 vizact.ontimer(TICK, tick)
 
-# ================= MENU ZA PLECAMI =================
-menu = viz.addGroup(parent=anchor)
-menu.setPosition([0, 0, -MENU_DIST])   # za plecami
-menu.setEuler([180, 0, 0])             # zwrócone w stronę użytkownika
-
+# ================= PRZYCISKI (wspólne dla menu i ekranu startowego) =================
 buttons = []   # dict: node, bar, action
-labels = [('Start', do_start), ('Pauza', do_pause),
-          ('Restart', do_restart), ('Exit', do_exit)]
-top = (len(labels) - 1) * BTN_GAP / 2.0
-for idx, (name, action) in enumerate(labels):
-    y = top - idx * BTN_GAP
-    quad = vizshape.addQuad(size=[BTN_W, BTN_H], parent=menu)
-    quad.setPosition([0, y, 0])
+
+def make_button(parent, name, y, action):
+    quad = vizshape.addQuad(size=[BTN_W, BTN_H], parent=parent)
+    quad.setPosition([0, y, -0.005])
     quad.color(BTN_COLOR)
     quad.disable(viz.LIGHTING)
     quad.disable(viz.CULL_FACE)
 
-    txt = viz.addText3D(name, parent=menu)
+    txt = viz.addText3D(name, parent=parent)
     txt.alignment(viz.ALIGN_CENTER_CENTER)
     txt.setScale([0.11] * 3)
-    txt.setPosition([0, y, -0.01])     # odrobinę bliżej użytkownika
-    txt.color([0.92, 0.94, 0.97])
+    txt.setPosition([0, y, -0.015])    # odrobinę bliżej użytkownika
+    txt.color(TEXT_COLOR)
     txt.disable(viz.LIGHTING)
     txt.disable(viz.INTERSECTION)
 
-    bar = vizshape.addQuad(size=[BTN_W, 0.025], parent=menu)
-    bar.setPosition([0, y - BTN_H / 2 - 0.03, -0.01])
+    bar = vizshape.addQuad(size=[BTN_W, 0.025], parent=parent)
+    bar.setPosition([0, y - BTN_H / 2 - 0.03, -0.015])
     bar.color(BAR_COLOR)
     bar.disable(viz.LIGHTING)
     bar.disable(viz.CULL_FACE)
     bar.disable(viz.INTERSECTION)
     bar.setScale([0.001, 1, 1])
 
-    buttons.append({'node': quad, 'bar': bar, 'action': action})
+    b = {'node': quad, 'bar': bar, 'action': action}
+    buttons.append(b)
+    return b
 
-# Celownik (kropka) – widoczny tylko, gdy patrzysz w stronę menu
+# ================= EKRAN STARTOWY (instrukcja) =================
+INTRO_TITLE = u"VR-SoundTherapy"
+INTRO_BODY = (
+    u"Za chwilę przez ok. 6,5 minuty zobaczysz powolne, świetliste\n"
+    u"formy i usłyszysz spokojną muzykę. Obraz i dźwięk\n"
+    u"„oddychają” razem, w jednym rytmie.\n"
+    u"\n"
+    u"Cel: wyciszenie i uspokojenie, chwila odpoczynku od bodźców.\n"
+    u"Nic nie musisz robić. Usiądź wygodnie. Jeśli chcesz, oddychaj\n"
+    u"w rytmie obrazu: formy się rozszerzają – wdech,\n"
+    u"skupiają się – wydech (ok. 6 oddechów na minutę).\n"
+    u"\n"
+    u"Sterowanie:\n"
+    u"   Spacja – start / pauza    ·    R – restart\n"
+    u"   C – wyśrodkuj obraz    ·    Esc – wyjście\n"
+    u"   Mysz – rozglądanie się (na monitorze)\n"
+    u"   W goglach menu jest za Twoimi plecami: odwróć się\n"
+    u"   i patrz na przycisk ok. 1,5 s.\n"
+    u"\n"
+    u"Przy padaczce, zawrotach głowy, w ciąży lub przy poważnych\n"
+    u"zaburzeniach psychicznych skonsultuj się przed użyciem.\n"
+    u"Sesję możesz przerwać w każdej chwili."
+)
+
+intro = viz.addGroup(parent=stage)
+intro.setPosition([0, 0, INTRO_DIST])
+
+panel = vizshape.addQuad(size=[PANEL_W, PANEL_H], parent=intro)
+panel.color(PANEL_COLOR)
+panel.disable(viz.LIGHTING)
+panel.disable(viz.CULL_FACE)
+panel.disable(viz.INTERSECTION)
+
+def add_text(msg, pos, scale, align):
+    t = viz.addText(msg, parent=intro)
+    t.font('Arial')                 # polskie znaki
+    t.alignment(align)
+    t.setScale([scale] * 3)
+    t.setPosition(pos)
+    t.color(TEXT_COLOR)
+    t.disable(viz.LIGHTING)
+    t.disable(viz.INTERSECTION)
+    return t
+
+add_text(INTRO_TITLE, [0, PANEL_H / 2 - 0.10, -0.01], TITLE_SCALE,
+         viz.ALIGN_CENTER_TOP)
+add_text(INTRO_BODY, [-PANEL_W / 2 + 0.12, PANEL_H / 2 - 0.30, -0.01],
+         TEXT_SCALE, viz.ALIGN_LEFT_TOP)
+
+START_Y = -PANEL_H / 2 + 0.22
+start_btn = make_button(intro, u"Rozpocznij", START_Y, do_start)
+add_text(u"patrz na przycisk 1,5 s albo naciśnij Spację",
+         [0, START_Y - BTN_H / 2 - 0.08, -0.01], 0.045, viz.ALIGN_CENTER_TOP)
+
+# Ustaw scenę przed użytkownikiem, gdy gogle już podają orientację
+vizact.ontimer2(0.5, 0, recenter)
+
+# ================= MENU ZA PLECAMI =================
+menu = viz.addGroup(parent=stage)
+menu.setPosition([0, 0, -MENU_DIST])   # za plecami
+menu.setEuler([180, 0, 0])             # zwrócone w stronę użytkownika
+
+labels = [(u'Start', do_start), (u'Pauza', do_pause),
+          (u'Restart', do_restart), (u'Exit', do_exit)]
+top = (len(labels) - 1) * BTN_GAP / 2.0
+for idx, (name, action) in enumerate(labels):
+    make_button(menu, name, top - idx * BTN_GAP, action)
+
+# Celownik (kropka) – na ekranie startowym i przy patrzeniu w stronę menu
 reticle = vizshape.addCircle(radius=0.012)
 reticle.color([1, 1, 1])
 reticle.disable(viz.LIGHTING)
@@ -192,9 +317,9 @@ def gaze():
     p, f = m.getPosition(), m.getForward()
     end = [p[0] + f[0] * 6, p[1] + f[1] * 6, p[2] + f[2] * 6]
 
-    # celownik tylko przy patrzeniu "do tyłu"
-    yaw = viz.MainView.getEuler()[0]
-    reticle.visible(abs(yaw) > 110)
+    # yaw względem "przodu" sceny (po wyśrodkowaniu)
+    rel = (m.getEuler()[0] - stage.getEuler()[0] + 180.0) % 360.0 - 180.0
+    reticle.visible(S['intro'] or abs(rel) > 110)
 
     hit = viz.intersect(p, end)
     target = None
@@ -224,7 +349,8 @@ def gaze():
             target['action']()
 vizact.ontimer(TICK, gaze)
 
-# ================= KLAWIATURA (testy na monitorze) =================
+# ================= KLAWIATURA =================
 vizact.onkeydown(' ', toggle_play)
 vizact.onkeydown('r', do_restart)
+vizact.onkeydown('c', recenter)
 vizact.onkeydown(viz.KEY_ESCAPE, do_exit)
