@@ -2,8 +2,16 @@
 
 # Asset register
 
+The scene (hull, portholes, lamps, fish, jellyfish, bubbles, particles, bioluminescence, text) is generated entirely in code (`main.py`, `lodz_geometria.py`) and uses no external models or textures.
+
 | File | Author | Source URL | Exact licence | Attribution | Redistribution allowed? | Changes |
 |---|---|---|---|---|---|---|
-| assets/obraz.jpg | Johannes Vermeer (1632–1675), *The Milkmaid* (*Het melkmeisje*), c. 1660, oil on canvas, 45.5 × 41 cm, Rijksmuseum, object no. SK-A-2344 | https://www.rijksmuseum.nl/en/collection/SK-A-2344 (file: https://commons.wikimedia.org/wiki/File:Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg) | Public domain – Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/); faithful reproduction of a 2D public-domain artwork | Not required; given voluntarily: Johannes Vermeer, *The Milkmaid*, Rijksmuseum, Amsterdam | Yes | Downloaded the 1826 × 2048 px version, renamed to obraz.jpg |
+| assets/sounds/ocean_surface.wav | Antoni Kucharczyk (procedural synthesis: numpy/scipy) | — (generated for this project) | CC0 1.0 | Not required | Yes | — |
+| assets/sounds/deep_drone.wav | Antoni Kucharczyk (procedural synthesis) | — | CC0 1.0 | Not required | Yes | — |
+| assets/sounds/dive.wav | Antoni Kucharczyk (procedural synthesis) | — | CC0 1.0 | Not required | Yes | — |
+| assets/sounds/sonar.wav | Antoni Kucharczyk (procedural synthesis) | — | CC0 1.0 | Not required | Yes | — |
+| assets/sounds/breath_in.wav | Antoni Kucharczyk (procedural synthesis) | — | CC0 1.0 | Not required | Yes | — |
+| assets/sounds/breath_out.wav | Antoni Kucharczyk (procedural synthesis) | — | CC0 1.0 | Not required | Yes | — |
+| assets/voice/*.wav (planned) | Antoni Kucharczyk – own voice recordings | — (own recording) | CC BY-SA 4.0 | Antoni Kucharczyk | Yes | — |
 
-All other scene elements (room, bench, frame) are generated procedurally in code and use no external assets.
+If the voice recordings are made with a text-to-speech tool or by another person, add the tool or author and the licence terms.

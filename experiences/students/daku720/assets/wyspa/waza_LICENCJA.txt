@@ -1,0 +1,6 @@
+waza.glb = "Hydria apothecary vase" (apteczna waza typu hydria, Savona, Włochy, koniec XVII wieku, majolika)
+Muzeum: Muzeum Farmacji Uniwersytetu Jagiellońskiego Collegium Medicum w Krakowie, nr inw. KGZ 5919
+Skan 3D: Wirtualne Muzea Małopolski (Regionalna Pracownia Digitalizacji MIK, projekt Wirtualna Małopolska)
+Model: https://sketchfab.com/3d-models/hydria-apothecary-vase-7d6938c0c0b54b06a0210a982a73023e   Licencja: CC0 1.0 (zapisana też w metadanych pliku GLB)
+Strona obiektu: muzea.malopolska.pl (Hydria apothecary vase). Opis muzeum ma dopisek „© all rights reserved”, dlatego w grze są tylko fakty własnymi słowami, bez kopiowania tekstu.
+Obróbka 16.12.2026: Blender 5.3, Decimate 60 tys. -> 40 tys. trójkątów, tekstury max 1024 px, GLB (18,9 MB -> 3,4 MB).

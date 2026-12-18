@@ -1,0 +1,7 @@
+godlo.glb = "National emblem of the Kingdom of Poland" (godło Królestwa Polskiego z apteki w Jędrzejowie, 1815–1830)
+Muzeum: Muzeum Farmacji Uniwersytetu Jagiellońskiego Collegium Medicum w Krakowie, nr inw. KGZ 5200
+Skan 3D: Wirtualne Muzea Małopolski (RDW MIK, projekt Wirtualna Małopolska)
+Model: https://sketchfab.com/3d-models/none-dedaa883bddd4915a5a301d30e1ead4a   Licencja: CC0 1.0 (domena publiczna)
+Strona obiektu: https://muzea.malopolska.pl/en/objects-list/889
+Opis w grze napisany na podstawie opisu naukowego Katarzyny Jaworskiej (Muzeum Farmacji UJ CM), licencja CC BY 4.0.
+Obróbka 16.12.2026: Blender 5.3, Decimate 711 tys. -> 40 tys. trójkątów, tekstury max 1024 px, GLB.

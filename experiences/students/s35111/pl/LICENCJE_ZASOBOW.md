@@ -2,8 +2,16 @@
 
 # Rejestr zasobów
 
+Scena (kadłub, okna, lampy, ryby, meduzy, bąbelki, drobinki, bioluminescencja, napisy) jest w całości generowana w kodzie (`main.py`, `lodz_geometria.py`) i nie wykorzystuje zewnętrznych modeli ani tekstur.
+
 | Plik | Autor | Adres źródła | Dokładna licencja | Uznanie autorstwa | Czy wolno redystrybuować? | Zmiany |
 |---|---|---|---|---|---|---|
-| assets/obraz.jpg | Johannes Vermeer (1632–1675), „Mleczarka” (*Het melkmeisje*), ok. 1660, olej na płótnie, 45,5 × 41 cm, Rijksmuseum, nr inw. SK-A-2344 | https://www.rijksmuseum.nl/en/collection/SK-A-2344 (plik: https://commons.wikimedia.org/wiki/File:Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg) | Domena publiczna – Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/); wierna reprodukcja dwuwymiarowego dzieła w domenie publicznej | Niewymagane; podano dobrowolnie: Johannes Vermeer, „Mleczarka”, Rijksmuseum, Amsterdam | Tak | Pobrano wersję 1826 × 2048 px, zmieniono nazwę pliku na obraz.jpg |
+| assets/sounds/ocean_surface.wav | Antoni Kucharczyk (synteza programowa: numpy/scipy) | — (wygenerowane na potrzeby projektu) | CC0 1.0 | Nie jest wymagane | Tak | — |
+| assets/sounds/deep_drone.wav | Antoni Kucharczyk (synteza programowa) | — | CC0 1.0 | Nie jest wymagane | Tak | — |
+| assets/sounds/dive.wav | Antoni Kucharczyk (synteza programowa) | — | CC0 1.0 | Nie jest wymagane | Tak | — |
+| assets/sounds/sonar.wav | Antoni Kucharczyk (synteza programowa) | — | CC0 1.0 | Nie jest wymagane | Tak | — |
+| assets/sounds/breath_in.wav | Antoni Kucharczyk (synteza programowa) | — | CC0 1.0 | Nie jest wymagane | Tak | — |
+| assets/sounds/breath_out.wav | Antoni Kucharczyk (synteza programowa) | — | CC0 1.0 | Nie jest wymagane | Tak | — |
+| assets/voice/*.wav (planowane) | Antoni Kucharczyk – własne nagrania głosu | — (nagranie własne) | CC BY-SA 4.0 | Antoni Kucharczyk | Tak | — |
 
-Pozostałe elementy sceny (sala, ławka, rama) są generowane proceduralnie w kodzie i nie wykorzystują zasobów zewnętrznych.
+Jeżeli nagrania lektora zostaną wykonane syntezatorem mowy lub przez inną osobę, uzupełnij tabelę o narzędzie lub autora oraz warunki licencji.
