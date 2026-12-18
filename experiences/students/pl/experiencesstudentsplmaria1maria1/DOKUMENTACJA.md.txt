@@ -1,0 +1,120 @@
+# Garden of Thoughts – Ogród myśli
+
+## 1. Opis projektu
+
+Garden of Thoughts – Ogród myśli to artystyczne doświadczenie wirtualnej rzeczywistości (VR), inspirowane ćwiczeniem psychologicznym „Liście na strumieniu”.
+
+Uczestnik przenosi się do spokojnego, magicznego ogrodu, w którym znajdują się roślinność, kręta rzeka, świetliste elementy oraz pięć obrazów przedstawiających osobiste fotografie.
+
+Po podejściu do każdego obrazu uczestnik ma chwilę na refleksję. Następnie może symbolicznie umieścić pojawiającą się myśl na małej łódce z liścia, która odpływa krętą rzeką.
+
+## 2. Cel psychologiczny
+
+Celem projektu jest rozwijanie uważności (mindfulness) oraz defuzji poznawczej, czyli umiejętności obserwowania własnych myśli bez oceniania ich i traktowania jako faktów.
+
+Projekt nie ma na celu tłumienia ani eliminowania myśli.
+
+## 3. Mechanizm działania
+
+Ćwiczenie wykorzystuje metaforę liści płynących po strumieniu.
+
+Każda fotografia stanowi punkt skupienia uwagi i refleksji. Uczestnik zauważa pojawiające się myśli lub emocje, a następnie może symbolicznie umieścić myśl na łódce z liścia.
+
+Łódka odpływa wzdłuż krętej rzeki, symbolizując obserwowanie myśli i pozwalanie im przemijać bez konieczności ich kontrolowania.
+
+## 4. Rola sztuki
+
+Warstwa artystyczna obejmuje:
+- magiczny ogród,
+- krętą rzekę,
+- pięć obrazów z osobistymi fotografiami,
+- małe łódki wykonane z liści,
+- świetliste elementy otoczenia,
+- spokojną kolorystykę,
+- naturalne i abstrakcyjne formy.
+
+Ogród tworzy przestrzeń sprzyjającą refleksji, a obrazy stanowią indywidualne punkty odniesienia dla uczestnika.
+
+## 5. Inspiracje
+
+Projekt wykorzystuje inspirację ćwiczeniem „Leaves on a Stream” oraz przykładem z repozytorium XR-LivingLab-OpenVR.
+
+## 6. Przebieg doświadczenia
+
+Całe doświadczenie jest zaplanowane na około 5 minut.
+
+| Etap | Czas | Opis |
+|---|---:|---|
+| Wprowadzenie | 45 s | Instrukcja i zapoznanie się z ćwiczeniem. |
+| Pięć obrazów | 210 s | Refleksja przy fotografiach i interakcja z łódkami z liści. |
+| Zakończenie | 45 s | Spokojne zakończenie ćwiczenia. |
+
+Przy każdym obrazie uczestnik:
+1. Podchodzi do fotografii.
+2. Poświęca chwilę na zauważenie pojawiających się myśli.
+3. Naciska spację, aby umieścić myśl na łódce.
+4. Obserwuje, jak łódka odpływa rzeką.
+
+Jeżeli uczestnik nie wykona interakcji w wyznaczonym czasie, doświadczenie przechodzi dalej.
+
+## 7. Sterowanie i bezpieczeństwo
+
+### Tryb Desktop
+- Strzałki – poruszanie się.
+- Spacja – wypuszczenie łódki z liścia.
+- ESC – przerwanie doświadczenia.
+- R – restart doświadczenia.
+
+### Tryb PC VR
+Sterowanie zostanie dostosowane do kontrolerów VR. Uczestnik powinien mieć możliwość swobodnego rozglądania się, bez wymuszonego ruchu kamery.
+
+Uczestnik może bezpiecznie przerwać ćwiczenie w dowolnym momencie. Restart powinien przywracać początkowy stan środowiska.
+
+## 8. Rejestrowanie zdarzeń
+
+Planowane markery:
+- `EXP_START` – rozpoczęcie doświadczenia.
+- `INTRO_END` – zakończenie wprowadzenia.
+- `PHOTO_APPROACH` – podejście do obrazu.
+- `REFLECTION_START` – rozpoczęcie refleksji.
+- `THOUGHT_RELEASE` – wypuszczenie łódki.
+- `BOAT_ARRIVAL` – zakończenie animacji łódki.
+- `EXP_END` – zakończenie doświadczenia.
+- `EXP_ABORT` – przerwanie doświadczenia.
+- `EXP_RESTART` – restart.
+
+Doświadczenie ma działać w trybie BIOPAC OFF, bez konieczności podłączenia dodatkowego sprzętu. Markery będą zapisywane lokalnie.
+
+## 9. Informacje o zasobach i licencjach
+
+Planowane są:
+- pięć osobistych fotografii,
+- elementy środowiska ogrodu,
+- modele i materiały graficzne,
+- animacja łódki z liścia.
+
+Źródła i licencje dodatkowych zasobów zostaną zweryfikowane i opisane przed publikacją.
+
+Repozytorium źródłowe XR-LivingLab-OpenVR udostępniono na licencji GNU GPL v3.0.
+
+## 10. Testowanie i ograniczenia
+
+### Test środowiska VR na monitorze
+
+Przeprowadzono próbę uruchomienia środowiska w Vizard 8 na monitorze komputera.
+
+Wynik: test nie został ukończony. Wystąpił problem związany z blokadą pliku przez zabezpieczenia systemu Windows.
+
+Status: nie potwierdzono jeszcze poprawnego działania sceny 3D.
+
+### Testy VR i BIOPAC
+
+Nie przeprowadzono jeszcze testów na goglach VR ani z urządzeniem BIOPAC.
+
+### Ograniczenia
+
+Projekt jest prototypem doświadczenia edukacyjno-psychologicznego. Nie stanowi zwalidowanej interwencji klinicznej.
+
+## 11. Autorstwo i licencjonowanie
+
+Projekt znajduje się na etapie implementacji. Wykorzystane zasoby, ich autorstwo oraz licencje będą uzupełniane w miarę rozwoju projektu.
