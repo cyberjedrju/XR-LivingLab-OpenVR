@@ -1,0 +1,54 @@
+******************************************************************************
+** Loading main.py
+******************************************************************************
+[w   0.3] Desktop / Monitor
+[w   0.3] sciana / tlo: plaska sciana z obrazem «Próg» (dzielo.png)
+[w   0.4] obraz wczytany / painting loaded: ksiezyc.jpg
+[w   0.4] obraz wczytany / painting loaded: nokturn.jpg
+[w   0.4] obraz wczytany / painting loaded: dzielo.png
+[w   0.4] obraz wczytany / painting loaded: swit.jpg
+[w   0.4] obraz wczytany / painting loaded: wedrowiec.jpg
+[w   0.6] MARKER MODE / TRYB: OFF
+[w   0.6] start / skrypt uruchomiony: tryb=DESKTOP, AUTOTEST=True, TIMESCALE=25.0
+ENTER/A: START | P/B: PAUZA | R: RESET | E: KONIEC | SPACE: TEST | HOME | ESC: exit
+RUN: 1-5 — punkty konstelacji | Z/X/C — głos | klik LPM — interakcja | PPM+ruch — obrót
+** Load Time: 0.60 seconds
+[w   1.0] AUTOTEST autostart
+[w   1.0] MARKER REQUEST / ZADANIE OFF 91938.510 1 START
+[w   1.0] START sesji / session start (SESSION_SECONDS=300)
+[w   2.6] MARKER REQUEST / ZADANIE OFF 91940.101 8 OBSERWACJA
+[w   2.6] ETAPA / phase OBSERWACJA @ t=40.0
+[w   2.8] PUNKT 1 wybrany / punkt wybrany (t=45.0)
+[w   2.9] POŁĄCZENIE 1-2 / nowa linia (t=47.1)
+[w   2.9] MARKER REQUEST / ZADANIE OFF 91940.385 31 POLACZENIE 1_2
+[w   2.9] ODSŁANIAM WELON 1 / 4 (t=47.1)
+[w   3.2] PUNKT 3 wybrany / punkt wybrany (t=55.0)
+[w   3.3] POŁĄCZENIE 3-4 / nowa linia (t=57.1)
+[w   3.3] MARKER REQUEST / ZADANIE OFF 91940.786 31 POLACZENIE 3_4
+[w   3.3] ODSŁANIAM WELON 2 / 4 (t=57.1)
+[w   3.6] PUNKT 1 wybrany / punkt wybrany (t=65.0)
+[w   3.7] POŁĄCZENIE 1-3 / nowa linia (t=67.2)
+[w   3.7] MARKER REQUEST / ZADANIE OFF 91941.186 31 POLACZENIE 1_3
+[w   3.7] ODSŁANIAM WELON 3 / 4 (t=67.2)
+[w   4.0] PUNKT 2 wybrany / punkt wybrany (t=75.0)
+[w   4.1] POŁĄCZENIE 2-5 / nowa linia (t=77.1)
+[w   4.1] MARKER REQUEST / ZADANIE OFF 91941.586 31 POLACZENIE 2_5
+[w   4.1] ODSŁANIAM WELON 4 / 4 (t=77.1)
+[w   4.1] MARKER REQUEST / ZADANIE OFF 91941.587 30 GALERIA
+[w   4.5] MARKER REQUEST / ZADANIE OFF 91942.020 21 GLOS_2_PRZYWOLANY
+[w   4.5] GŁOS 2 PRZYWOŁANY WCZEŚNIE / głos przywołany wcześniej (t=88.0)
+[w   5.0] MARKER REQUEST / ZADANIE OFF 91942.501 10 GLOS_1
+[w   5.0] ETAPA / phase GLOS_1 @ t=100.0
+[w   6.2] MARKER REQUEST / ZADANIE OFF 91943.707 11 GLOS_2
+[w   6.2] ETAPA / phase GLOS_2 @ t=130.0
+[w   6.4] GŁOSY W TRAKCIE / głosy trwają — poczekaj na swoje okno (t=135.2)
+[w   7.4] MARKER REQUEST / ZADANIE OFF 91944.907 12 GLOS_3
+[w   7.4] ETAPA / phase GLOS_3 @ t=160.0
+[w   8.6] MARKER REQUEST / ZADANIE OFF 91946.099 13 POZOSTANIE
+[w   8.6] ETAPA / phase POZOSTANIE @ t=190.0
+[w   9.0] ECHO GŁOSU 1 / echo głosu (t=200.0)
+[w  11.0] MARKER REQUEST / ZADANIE OFF 91948.499 14 REFLEKSJA
+[w  11.0] ETAPA / phase REFLEKSJA @ t=250.0
+[w  13.0] MARKER REQUEST / ZADANIE OFF 91950.507 2 KONIEC
+[w  13.0] KONIEC / session end (elapsed=300.2)
+[w  16.0] AUTOTEST DONE
