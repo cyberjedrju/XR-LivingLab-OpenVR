@@ -299,7 +299,8 @@ def start_display():
     if choice == 1:
         try:
             import openxr
-            openxr.config.AssignDefaultInputActions = True
+            # действия стиков регистрируем вручную (см. VR-секцию внизу файла)
+            openxr.config.AssignDefaultInputActions = False
             client = openxr.getClient()
             if client is None:
                 raise RuntimeError('No OpenXR runtime / Brak runtime OpenXR')
@@ -316,11 +317,8 @@ def start_display():
             hmd.setMonoMirror(True)
             viz.mouse.setOverride(viz.ON)
             link = viz.link(head, viz.MainView)
-            try:
-                # сдвигаем игрока от центра комнаты (там пьедестал) на стартовую точку
-                link.postTrans([VIEW_POS[0], 0.0, VIEW_POS[2]])
-            except Exception as exc2:
-                log('VR: не удалось сдвинуть старт: %s' % exc2)
+            # стартовую точку в VR задаёт совмещение сцены с START_POS
+            # (первый кадр vr_update): позиция камеры = голова минус сдвиг сцены
             log('VR / Gogle: OpenXR')
             return ('VR', openxr, client, hmd, link)
         except Exception as exc:
@@ -431,8 +429,15 @@ if mode == 'DESKTOP':
 
 def home():
     """HOME — вернуться на старт: позиция и взгляд как в начале."""
+    global _vr_ready
     if puzzle_idx is not None:
         leave_puzzle()
+    if mode == 'VR' and vr_world is not None:
+        _vr_ready = False                 # перепривязка сцены к голове на следующем кадре
+        _stick_move[:] = [0.0, 0.0]
+        _stick_turn[:] = [0.0, 0.0]
+        log('VR: сброс на старт')
+        return
     if walk_view is not None:
         walk_view.setPosition(START_POS)
         walk_view.setEuler([VIEW_YAW, 0, 0])
@@ -631,7 +636,7 @@ for _zc, _n in zip(ROOM_ZS, range(1, N_ROOMS + 1)):
 def face_player(_t):
     # Разворачивает каждую картину (вместе с головоломкой) к игроку вокруг Y.
     # В Vizard yaw — ПЕРВЫЙ элемент [yaw, pitch, roll].
-    px, _py, pz = viz.MainView.getPosition()
+    px, _py, pz = player_model_pos()      # в VR — голова в координатах сцены
     for _p in paintings:
         _yaw = math.degrees(math.atan2(px, pz - _p['zc'])) + CANVAS_YAW_OFFSET
         _rot(_p['group'], [_yaw, 0.0, 0.0])
@@ -959,9 +964,9 @@ def on_solved(i):
 # --- Вход в режим панели / выход -----------------------------------------------
 def nearest_panel():
     """Номер панели (картины), около которой стоит игрок, либо None."""
-    if mode != 'DESKTOP' or puzzle_idx is not None:
+    if puzzle_idx is not None:
         return None
-    px, _py, pz = viz.MainView.getPosition()
+    px, _py, pz = player_model_pos()
     for i, zc in enumerate(ROOM_ZS):
         if math.hypot(px, pz - zc) <= NEAR_R:
             return i
@@ -973,6 +978,13 @@ _trap_prev = None
 
 def enter_puzzle(i):
     global puzzle_idx, _cam_pos, _cam_yaw, _saved_pose, _trap_prev
+    if mode == 'VR':
+        # в VR камера привязана к голове: камеру и навигатор не трогаем —
+        # игрок рисует лучом правого контроллера прямо у картины
+        puzzle_idx = i
+        _hud_show('VR: trigger - draw line, stick click - back / Spust - linia')
+        log('enter panel %d (VR)' % (i + 1))
+        return
     _saved_pose = (list(walk_view.getPosition()), list(walk_view.getQuat()))
     # камера встаёт перед картиной на линии «картина -> игрок»
     px, _py, pz = viz.MainView.getPosition()
@@ -1004,23 +1016,22 @@ def leave_puzzle():
         pan.hide_overlay()                # решено — убираем сетку, остаётся картина
     pan.leave_at = None
     puzzle_idx = None
-    _make_nav()                           # вернуть ходьбу и мышь-взгляд
-    walk_view.setPosition(_saved_pose[0])
-    walk_view.setQuat(_saved_pose[1])
-    if _trap_prev is not None:
-        try:
-            viz.mouse.setTrap(_trap_prev)
-        except Exception:
-            pass
-    viz.mouse.setVisible(False)
+    if mode == 'DESKTOP':
+        _make_nav()                       # вернуть ходьбу и мышь-взгляд
+        walk_view.setPosition(_saved_pose[0])
+        walk_view.setQuat(_saved_pose[1])
+        if _trap_prev is not None:
+            try:
+                viz.mouse.setTrap(_trap_prev)
+            except Exception:
+                pass
+        viz.mouse.setVisible(False)
     _hud_show('')
     log('leave panel')
 
 
 def interact():
-    """Клавиша E: подойти к панели / отойти от неё."""
-    if mode != 'DESKTOP':
-        return
+    """Клавиша E (Desktop) / триггер (VR): подойти к панели / отойти от неё."""
     if puzzle_idx is not None:
         leave_puzzle()
         return
@@ -1082,6 +1093,336 @@ def update_dust(t):
                                d['y'] + 0.12 * math.sin(0.09 * t + 2.0 * ph),
                                d['z'] + 0.08 * math.sin(0.11 * t + ph)])
 
+# =============================================================================
+#  VR: перемещение контроллерами, якорные повороты, лучевое взаимодействие,
+#  границы
+#
+#  Вся сцена лежит под одним узлом vr_world (сдвиг vr_pos и поворот вокруг Y:
+#  vr_yaw градусов). Голова отслеживается в «пространстве отсчёта» (комната):
+#  в VR MainView привязан 1:1 к шлему. Позиция камеры в сцене:
+#      m = Ry(-vr_yaw) * (head - vr_pos)
+#  Стикаем сцены от взгляда (шаг наоборот), якорно поворачиваем вокруг головы.
+#  Физическая ходьба (room-scale) работает сама: голова меняется сама по себе.
+# =============================================================================
+_VR_SPEED = 1.8               # скорость ходьбы, м/с
+_VR_SNAP_DEG = 30.0           # угол якорного поворота, градусы
+_VR_SNAP_THRESHOLD = 0.7      # отклонение правого стика для якоря
+_VR_SNAP_COOLDOWN = 0.35      # секунды между якорями
+_VR_DEADZONE = 0.15           # мёртвая зона стиков
+_VR_STICK_FWD = -1.0          # если ходьба в VR инвертирована — поставь 1.0
+_VR_STICK_RIGHT = 1.0         # если стрейф инвертирован — поставь -1.0
+_VR_RAY_U_NEGATE = True       # если рисование на панели зеркалит — поставь False
+
+vr_world = None               # узел переноса сцены (только VR)
+vr_rhand = None               # зонд: поза правого контроллера
+vr_pos = [0.0, 0.0]           # сдвиг vr_world (x, z)
+vr_yaw = 0.0                  # поворот vr_world вокруг Y, градусы
+_vr_ready = False             # сцена привязана к START_POS
+_stick_move = [0.0, 0.0]      # левый стик [x, y]
+_stick_turn = [0.0, 0.0]      # правый стик [x, y]
+_fire_prev = False
+_menu_prev = False
+_snap_cool = 0.0
+
+
+def _ry(v, deg):
+    """Поворот вектора вокруг Y (соглашение Vizard: +yaw разворачивает +Z к +X)."""
+    a = math.radians(deg)
+    ca, sa = math.cos(a), math.sin(a)
+    x, y, z = v
+    return (ca * x + sa * z, y, -sa * x + ca * z)
+
+
+def _to_model(p):
+    """Точка из пространства отсчёта (комната) в координаты сцены (модели)."""
+    return _ry((p[0] - vr_pos[0], p[1], p[2] - vr_pos[1]), -vr_yaw)
+
+
+def player_model_pos():
+    """Позиция игрока в координатах сцены: в VR — голова, Desktop — камера."""
+    if mode == 'VR' and vr_world is not None:
+        return _to_model(viz.MainView.getPosition())
+    p = viz.MainView.getPosition()
+    return (p[0], p[1], p[2])
+
+
+def _apply_vr_transform():
+    if vr_world is not None:
+        vr_world.setPosition(vr_pos[0], 0.0, vr_pos[1])
+        _rot(vr_world, [vr_yaw, 0.0, 0.0])
+
+
+def _vr_clamp(m):
+    """Точка вне границ -> ближайшая законная точка (скольжение вдоль стен)."""
+    if _in_bounds(m):
+        return m
+    walk = ROOM_HALF - WALK_MARGIN
+    ped = PEDESTAL_HALF + 0.3
+    x, z = m[0], m[2]
+    best, best_d = None, 1e18
+    # комнаты: зажим к стенам, если на пьедестале — выталкивание по ближней оси
+    for zc in ROOM_ZS:
+        cx = min(max(x, -walk), walk)
+        cz = min(max(z, zc - walk), zc + walk)
+        if abs(cx) < ped and abs(cz - zc) < ped:
+            if ped - abs(cx) <= ped - abs(cz - zc):
+                cx = math.copysign(ped, cx if cx else 1.0)
+            else:
+                cz = zc + math.copysign(ped, (cz - zc) if (cz - zc) else 1.0)
+        d = (cx - x) ** 2 + (cz - z) ** 2
+        if d < best_d:
+            best, best_d = (cx, cz), d
+    # коридор между комнатами (только если ворота открыты, как в _in_bounds)
+    corr = DOOR_HALF - PLAYER_R
+    corr_x = min(max(x, -corr), corr)
+    for _gi, (_a, _b) in enumerate(zip(ROOM_ZS, ROOM_ZS[1:])):
+        if _gi < len(gate_open) and gate_open[_gi]:
+            if _a + ROOM_HALF - 1.0 <= z <= _b - ROOM_HALF + 1.0:
+                d = (corr_x - x) ** 2
+                if d < best_d:
+                    best, best_d = (corr_x, z), d
+    if best is None:
+        return m
+    return (best[0], m[1], best[1])
+
+
+def _on_move_action(e):
+    v = e.value
+    if v is not None and len(v) >= 2:
+        _stick_move[0], _stick_move[1] = float(v[0]), float(v[1])
+
+
+def _on_turn_action(e):
+    v = e.value
+    if v is not None and len(v) >= 2:
+        _stick_turn[0], _stick_turn[1] = float(v[0]), float(v[1])
+
+
+def _on_fire_action(e):
+    global _fire_prev
+    v = bool(e.value)
+    if v and not _fire_prev:
+        vr_fire()
+    _fire_prev = v
+
+
+def _on_menu_action(e):
+    global _menu_prev
+    v = bool(e.value)
+    if v and not _menu_prev:
+        vr_menu()
+    _menu_prev = v
+
+
+def vr_fire():
+    """Правый триггер: у картины — войти в панель; у панели — один шаг линии."""
+    if puzzle_idx is not None:
+        uv = vr_ray_uv()
+        if uv is not None:
+            panels[puzzle_idx].click(uv[0], uv[1])
+        return
+    i = nearest_panel()
+    if i is not None:
+        enter_puzzle(i)
+    else:
+        _hud_show('VR: stand closer to a painting / Podeszdz blizej do obrazu')
+
+
+def vr_menu():
+    """Клик правым стиком: выйти из панели."""
+    if puzzle_idx is not None:
+        leave_puzzle()
+
+
+def vr_ray_uv():
+    """Луч правого контроллера -> (u, v) на текущей панели, иначе None.
+
+    Пробуем оба возможных направления «вперёд» (±Z): какой оси сенсора
+    соответствует вперёд не гарантируется. Засчитывается попадание только с
+    лицевой стороны картины (игрок стоит при локальном z < 0, луч идёт к +z).
+    Знак u совпадает с мышью Desktop: правая часть картины с точки зрения
+    игрока даёт тот же u.
+    """
+    if vr_rhand is None or puzzle_idx is None:
+        return None
+    pan = panels[puzzle_idx]
+    paint = None
+    for _pp in paintings:
+        if _pp['zc'] == pan.zc:
+            paint = _pp
+            break
+    if paint is None:
+        return None
+    o = _to_model(vr_rhand.getPosition())
+    yaw_c = vr_rhand.getEuler()[0]
+    phi = pan.group.getEuler()[0]         # текущий поворот картины (лицом к игроку)
+    cx, cy, cz = 0.0, PAINT_Y, pan.zc
+    w2, h2 = paint['w'] * 0.75, paint['h'] * 0.75   # небольшой запас для ворот
+    for sgn in (-1.0, 1.0):
+        d = _ry((0.0, 0.0, sgn), yaw_c)   # кандидат направления
+        d = _ry(d, -vr_yaw)               # в координаты сцены
+        ol = _ry((o[0] - cx, o[1] - cy, o[2] - cz), -phi)   # в локальные картины
+        dl = _ry(d, -phi)
+        if dl[2] <= 1e-6:                 # луч обязан идти к лицевой стороне
+            continue
+        s = -ol[2] / dl[2]
+        if s <= 0.02 or s > 30.0:
+            continue
+        hu = ol[0] + s * dl[0]
+        hv = ol[1] + s * dl[1]
+        if abs(hu) > w2 or abs(hv) > h2:
+            continue
+        return ((-hu if _VR_RAY_U_NEGATE else hu), hv)
+    return None
+
+
+def vr_update(dt):
+    """Один кадр VR-движения: привязка старта, ходьба стиком, якоря, границы."""
+    global _vr_ready, vr_yaw, _snap_cool
+    if vr_world is None:
+        return
+    dt = min(dt, 0.1)
+    head = viz.MainView.getPosition()     # голова в пространстве отсчёта
+
+    # 1) первый кадр: сдвигаем сцену так, чтобы камера стояла на START_POS
+    if not _vr_ready:
+        vr_pos[0] = head[0] - START_POS[0]
+        vr_pos[1] = head[2] - START_POS[2]
+        vr_yaw = 0.0
+        _apply_vr_transform()
+        _vr_ready = True
+        log('VR: привязка к старту (голова %s)' % ([round(head[0], 2), round(head[2], 2)],))
+        return
+
+    # 2) ходьба: левый стик
+    sx, sy = _stick_move
+    if abs(sx) > _VR_DEADZONE or abs(sy) > _VR_DEADZONE:
+        yaw_deg = viz.MainView.getEuler()[0]      # взгляд головы
+        fwd = _ry((0.0, 0.0, 1.0), yaw_deg)       # вперёд в пространстве отсчёта
+        right = _ry((1.0, 0.0, 0.0), yaw_deg)     # вправо
+        f = _VR_STICK_FWD * sy
+        r = _VR_STICK_RIGHT * sx
+        dx = fwd[0] * f + right[0] * r
+        dz = fwd[2] * f + right[2] * r
+        n = math.hypot(dx, dz)
+        if n > 1.0:
+            dx, dz = dx / n, dz / n
+        # сцена скользит против взгляда: игрок чувствует себя движущимся вперёд
+        vr_pos[0] -= dx * _VR_SPEED * dt
+        vr_pos[1] -= dz * _VR_SPEED * dt
+
+    # 3) якорные повороты: правый стик влево/вправо вокруг головы
+    _snap_cool = max(0.0, _snap_cool - dt)
+    tx = _stick_turn[0]
+    if abs(tx) > _VR_SNAP_THRESHOLD and _snap_cool == 0.0:
+        step = _VR_SNAP_DEG if tx > 0 else -_VR_SNAP_DEG
+        vr_yaw -= step                    # поворот вправо -> сцена крутится влево вокруг головы
+        _snap_cool = _VR_SNAP_COOLDOWN
+        hx, hz = head[0], head[2]
+        rot = _ry((vr_pos[0] - hx, 0.0, vr_pos[1] - hz), -step)
+        vr_pos[0] = hx + rot[0]
+        vr_pos[1] = hz + rot[2]
+
+    # 4) границы: камера не должна выходить из галереи (скольжение)
+    m = _to_model(head)
+    m2 = _vr_clamp(m)
+    if m2 is not m:
+        dm = _ry((m2[0] - m[0], 0.0, m2[2] - m[2]), vr_yaw)
+        vr_pos[0] -= dm[0]
+        vr_pos[1] -= dm[2]
+
+    _apply_vr_transform()
+
+
+# --- Сборка VR-системы (только при наличии шлема) ----------------------------
+if mode == 'VR' and display[1] is not None:
+    _xrmod = display[1]
+    # 1) всю сцену под узел переноса. Делается до создания аватара: его связь
+    #    с MainView остаётся внешней и не ломается.
+    try:
+        _vr_kids = viz.MainScene.getChildren()
+        vr_world = viz.addGroup()         # создан после снимка, в список не попал
+        _vr_moved = 0
+        for _vn in _vr_kids:
+            try:
+                _vn.setParent(vr_world)
+                _vr_moved += 1
+            except Exception:
+                pass
+        log('VR: сцена под узлом переноса (%d объектов)' % _vr_moved)
+    except Exception as exc:
+        log('VR: узел переноса не создан: %s' % exc)
+        vr_world = None
+
+    if vr_world is not None:
+        # 2) зонд правого контроллера (для луча) и видимые модели контроллеров
+        try:
+            vr_rhand = viz.addGroup()
+            viz.link(_xrmod.getRightHand(), vr_rhand)
+        except Exception as exc:
+            log('VR: правый контроллер не отслеживается: %s' % exc)
+        try:
+            _xrmod.ControllerModel(_xrmod.USER_HAND_LEFT)
+            _xrmod.ControllerModel(_xrmod.USER_HAND_RIGHT)
+        except Exception as exc:
+            log('VR: модели контроллеров не созданы: %s' % exc)
+
+        # 3) действия стиков и триггеров (паттерн из примера xrActions.py)
+        def _stick_bindings(left):
+            hand = _xrmod.USER_HAND_LEFT if left else _xrmod.USER_HAND_RIGHT
+            return [
+                _xrmod.ActionBinding(hand + '/input/thumbstick',
+                                     _xrmod.PROFILE_OCULUS_TOUCH_CONTROLLER),
+                _xrmod.ActionBinding(hand + '/input/thumbstick',
+                                     _xrmod.PROFILE_META_QUEST_PRO_CONTROLLER),
+                _xrmod.ActionBinding(hand + '/input/thumbstick',
+                                     _xrmod.PROFILE_VALVE_INDEX_CONTROLLER),
+                _xrmod.ActionBinding(hand + '/input/trackpad',
+                                     _xrmod.PROFILE_HTC_VIVE_CONTROLLER),
+            ]
+
+        try:
+            _xrc = _xrmod.getClient()
+            _xrc.addVec2Action('locomotion', binding=_stick_bindings(True))
+            _xrc.addVec2Action('turn', binding=_stick_bindings(False))
+            _xrmod.onActionChange('locomotion', _on_move_action)
+            _xrmod.onActionChange('turn', _on_turn_action)
+            log('VR: стики зарегистрированы')
+        except Exception as exc:
+            log('VR: стики не зарегистрированы: %s' % exc)
+
+        try:
+            _xrc = _xrmod.getClient()
+            _xrc.addBoolAction('fire', binding=[
+                _xrmod.ActionBinding('/user/hand/right/input/trigger/value',
+                                     _xrmod.PROFILE_OCULUS_TOUCH_CONTROLLER),
+                _xrmod.ActionBinding('/user/hand/right/input/trigger/value',
+                                     _xrmod.PROFILE_META_QUEST_PRO_CONTROLLER),
+                _xrmod.ActionBinding('/user/hand/right/input/trigger/value',
+                                     _xrmod.PROFILE_VALVE_INDEX_CONTROLLER),
+                _xrmod.ActionBinding('/user/hand/right/input/trigger/click',
+                                     _xrmod.PROFILE_HTC_VIVE_CONTROLLER)])
+            _xrmod.onActionChange('fire', _on_fire_action)
+            log('VR: триггер зарегистрирован')
+        except Exception as exc:
+            log('VR: триггер не зарегистрирован: %s' % exc)
+
+        try:
+            _xrc = _xrmod.getClient()
+            _xrc.addBoolAction('menu', binding=[
+                _xrmod.ActionBinding('/user/hand/right/input/thumbstick/click',
+                                     _xrmod.PROFILE_OCULUS_TOUCH_CONTROLLER),
+                _xrmod.ActionBinding('/user/hand/right/input/thumbstick/click',
+                                     _xrmod.PROFILE_META_QUEST_PRO_CONTROLLER),
+                _xrmod.ActionBinding('/user/hand/right/input/thumbstick/click',
+                                     _xrmod.PROFILE_VALVE_INDEX_CONTROLLER),
+                _xrmod.ActionBinding('/user/hand/right/input/trackpad/click',
+                                     _xrmod.PROFILE_HTC_VIVE_CONTROLLER)])
+            _xrmod.onActionChange('menu', _on_menu_action)
+            log('VR: клик стиком зарегистрирован')
+        except Exception as exc:
+            log('VR: клик стиком не зарегистрирован: %s' % exc)
+
 # Аватар стоит немного позади наблюдателя и не закрывает камеру:
 # якорь-узел следует за MainView (viz.link), аватар следит за якорем.
 BACK_OFFSET = 0.5  # метров назад от наблюдателя
@@ -1122,6 +1463,8 @@ def update():
         log('AUTOTEST DONE')
         viz.quit()
         return
+    if mode == 'VR':
+        vr_update(dt)                     # стики, повороты и границы (VR)
     update_dust(now - WALL_START)
     face_player(now - WALL_START)
     update_gates(dt)
@@ -1129,8 +1472,13 @@ def update():
         pan.tick(dt)
     if puzzle_idx is not None:
         pan = panels[puzzle_idx]
-        mu, mv = mouse_uv()
-        pan.update(mu, mv)
+        if mode == 'VR':
+            uv = vr_ray_uv()              # луч правого контроллера по панели
+            if uv is not None:
+                pan.update(uv[0], uv[1])
+        else:
+            mu, mv = mouse_uv()
+            pan.update(mu, mv)
         if pan.leave_at is not None and now >= pan.leave_at:
             leave_puzzle()
     # подсказка у панели / сообщения
@@ -1140,6 +1488,8 @@ def update():
             _hud_show('')
         elif solved[i]:
             _hud_show('Painting solved / Obraz rozwiazany')
+        elif mode == 'VR':
+            _hud_show('VR: pull the trigger at the panel / Ciagnij spust przy panelu')
         else:
             _hud_show('[E] Solve the puzzle on the painting / Rozwiaz zagadke na obrazie')
 
