@@ -28,3 +28,8 @@ Projekt został stworzony na podstawie szablonu udostępnionego w repozytorium X
 https://github.com/gpVRLABippas/XR-LivingLab-OpenVR
 
 Elementy sceny zostały wygenerowane programowo przy użyciu programu Vizard. Nie wykorzystano zewnętrznych modeli 3D, tekstur ani materiałów graficznych.
+
+
+uprościć umysł latwiejszy program i mechanikę
+
+interakcja ze sztuką
