@@ -1,0 +1,12 @@
+Wszystkie utwory: licencja Creative Commons Zero (CC0) http://creativecommons.org/publicdomain/zero/1.0/
+Pobrane 15.12.2026 z OpenGameArt.org, przekonwertowane do OGG.
+
+menu_skrzynia.ogg = "Chest of Adventure", Eldritch Grim, https://opengameart.org/content/chest-of-adventure
+menu_piraci.ogg   = "Pirate Adventure", Eldritch Grim, https://opengameart.org/content/pirate-adventure
+menu_wioska.ogg   = "Sea side Village", KarateStudios, https://opengameart.org/content/seaside-village
+podwodny_motyw.ogg = "Underwater Theme II", Cleyton Kauffman, https://opengameart.org/content/underwater-theme-ii (readme z paczki: podwodny_motyw_LICENCJA.txt)
+
+menu_jaskinia.ogg = fragment 0:00-3:03 nagrania „🏴‍☠️ Pirate Cave Ambience with Relaxing Music Creaking Ship Sounds & Wave Sounds 🌊” (YouTube, MP3 ok. 2 h 18 min), zapętlony przenikaniem 3 s
+Autor kanału: Realms of Ambience (https://www.youtube.com/@Realmsofambience88)
+Źródło: https://www.youtube.com/watch?v=D6ard0kwYnE
+Licencja: NIEZNANA, nie CC0. Dodane na wyraźną decyzję Stevena 16.12.2026. Domyślna muzyka menu (#m0); #m1-#m4 to utwory CC0.

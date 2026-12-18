@@ -1,0 +1,13 @@
+Palmy na wyspie. Pobrane 16.12.2026 z OpenGameArt.org, w Blenderze 5.3 w tle: skala do 6 m (w grze 3,5-8,5 m),
+podstawa pod pniem w (0,0,0), tekstury max 512 px, zapis GLB.
+
+01_prosta, 02_wygieta, 03_podwojna, 04_podwojna_wygieta, 05_potrojna
+  Autor: Nobiax (yughues), "Free Palm TreeZ v3"  https://opengameart.org/content/free-palm-treez-v3   CC0
+06_v2
+  Autor: Nobiax (yughues), "Palm tree v2"        https://opengameart.org/content/palm-tree-v2         CC0
+07_lowpoly
+  Autor: Julius, na bazie Nobiax, "Palm tree v2 low poly edition"
+  https://opengameart.org/content/palm-tree-v2-low-poly-edition                                       CC0
+
+Licencja: https://creativecommons.org/publicdomain/zero/1.0/
+Autor prosi (bez obowiązku) o link do wyniku: nobiax.deviantart.com albo opengameart.org/users/yughues.

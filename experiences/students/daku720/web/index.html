@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<!--
+  Copyright (c) 2026 Dawid K. s35108
+  SPDX-License-Identifier: GPL-3.0-only
+  Wyspa odkryć: szkielet gry (Three.js r128). Zasoby: zob. ../BACKLOG.md i ../pl/LICENCJE_ZASOBOW.md
+-->
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wyspa odkryć</title>
+<meta name="claude:search" content="Spokojna gra 3D w przeglądarce: tropikalna wyspa z palmami i szumem morza, na której gracz odkopuje zakopane dzieła sztuki i artefakty, podnosi je i ogląda z opisem. Widok z oczu gracza, menu z widokiem na wyspę, około pięciu minut. Ćwiczenie uważnego oglądania z markerami zdarzeń.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,400&family=Caveat:wght@600&family=Great+Vibes&family=Cormorant+Garamond:ital,wght@1,600&family=Roboto+Condensed:wght@400;600;700&family=Pirata+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--glass:rgba(10,28,34,.72);--ink:#fbf7ee;--dim:#cfe0e2;--acc:#ffc857}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#7fc4d8;color:var(--ink);font:17px/1.5 'Roboto Condensed',system-ui,sans-serif}
+canvas{display:block;touch-action:none}
+button{font:inherit;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:var(--ink);cursor:pointer}
+button:hover{background:rgba(255,255,255,.2)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--acc);border-color:var(--acc);color:#2a1d00;font-weight:700;font-size:19px;padding:12px 34px}
+.warstwa{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 20px 11vh;text-align:center;transition:opacity 1.2s;background:linear-gradient(transparent 45%,rgba(4,22,30,.55))}
+.warstwa h1,.warstwa h2{font-family:Fraunces,Georgia,serif;font-weight:600;margin:0 0 6px;text-shadow:0 2px 18px rgba(0,0,0,.4)}
+.warstwa h1{font-size:clamp(40px,7vw,76px);line-height:1.02}
+.warstwa h2{font-size:clamp(30px,5vw,52px)}
+.warstwa p{max-width:560px;margin:0 0 22px;color:var(--dim);font-size:17px;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+.warstwa .btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.ukryj{opacity:0;pointer-events:none}
+.brak{display:none!important}
+#celownik{position:fixed;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 2px rgba(0,0,0,.25);pointer-events:none}
+#pomoc{position:fixed;left:20px;top:20px;max-width:min(460px,calc(100vw - 40px));background:rgba(0,0,0,.8);color:#fff;padding:14px 18px;border-radius:0;font-size:18px;line-height:1.45;white-space:pre-line;pointer-events:none;transition:opacity .25s,top 1s cubic-bezier(.6,0,.3,1);z-index:5}
+body.kino #pomoc{top:calc(11vh + 20px)}
+#pomoc kbd{display:inline-block;min-width:1.7em;padding:0 6px;margin:0 1px;border-radius:3px;background:#fff;color:#000;font:700 15px/1.55 'Roboto Condensed',system-ui,sans-serif;text-align:center}
+/* Dziennik: jedna kartka starego notatnika (referencja Stevena 16.12). Stałe proporcje kartki i rozmiary w cqw,
+   żeby układ skalował się jak obraz (ten sam układ trafi potem na tablicę w VR). */
+#dziennik{position:fixed;right:3vw;top:50%;transform:translateY(-50%);width:min(46vw,calc((100vh - 40px) * .94),760px);perspective:2200px;z-index:6;container-type:inline-size;filter:drop-shadow(0 26px 40px rgba(0,0,0,.55))}
+#dziennik.ukryj{opacity:1;pointer-events:none}
+#dziennik .kartka,#dziennik::before{aspect-ratio:1/1.06;clip-path:var(--brzeg,none);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .24 0 0 0 0 .1 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 7% 6.4% at 97% 64%,transparent 72%,rgba(112,70,24,.16) 80%,rgba(112,70,24,.06) 90%,transparent 100%),
+    radial-gradient(circle at 6% 80%,rgba(112,70,24,.2),rgba(112,70,24,.07) 5%,transparent 7.5%),
+    radial-gradient(circle at 86% 70%,rgba(100,60,20,.2) .6%,transparent 1.1%),
+    linear-gradient(97deg,transparent 41.6%,rgba(255,248,230,.3) 42%,rgba(90,58,20,.14) 42.4%,transparent 43%),
+    linear-gradient(4deg,transparent 57.8%,rgba(90,58,20,.1) 58.2%,transparent 58.7%),
+    radial-gradient(ellipse at 45% 38%,#f2e3bf 35%,#e3cc98 72%,#c49f66 100%)}
+/* Kartka pod spodem: notes ma grubość, przewracana strona kładzie się na nią. */
+#dziennik::before{content:"";position:absolute;inset:0;transform:translate(7px,6px) rotate(1.4deg);filter:brightness(.82);transition:opacity .3s}
+#dziennik.ukryj::before{opacity:0;transition-delay:.45s}
+#dziennik .kartka{position:relative;min-height:0;overflow:hidden;display:flex;flex-direction:column;color:#2b1d0e;padding:6cqw 6.5cqw 4.5cqw;transform-origin:0 50%;
+  transform:rotate(-.4deg);transition:transform .75s cubic-bezier(.3,.75,.25,1),filter .75s,opacity .15s;
+  box-shadow:inset 0 0 9cqw rgba(110,70,22,.45),inset 0 0 2cqw rgba(80,50,15,.4)}
+#dziennik.ukryj .kartka{transform:rotateY(-108deg) rotate(-.4deg);filter:brightness(.55);opacity:0;transition:transform .55s cubic-bezier(.5,0,.75,.4),filter .55s,opacity .2s .35s}
+#dziennik .gora{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:4cqw;align-items:start;margin-bottom:2cqw}
+#dziennik .naglowek{margin:0 0 2.4cqw;font-family:'Great Vibes',cursive;font-size:4.6cqw;line-height:1.05;color:#3b2812}
+#dziennik .naglowek span{display:block;width:max-content;padding:0 3cqw .6cqw 0;border-bottom:.25cqw solid rgba(59,40,18,.7)}
+#dziennik .naglowek span+span{border:0;font-size:3.6cqw;padding:.8cqw 0 0 3cqw}
+#dziennik h3{font-family:'Great Vibes',cursive;font-weight:400;font-size:clamp(28px,8cqw,66px);line-height:1;margin:0 0 1.2cqw;padding-bottom:1.6cqw;
+  background:linear-gradient(176deg,transparent 46%,rgba(43,29,14,.8) 47%,transparent 55%) bottom/100% 1.6cqw no-repeat;overflow-wrap:anywhere}
+#dziennik .meta{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;font-size:clamp(14px,2.6cqw,20px);line-height:1.25;color:#4e3a1f;margin:0 0 0 2cqw}
+#dziennik .szkic{position:relative;margin:0;transform:rotate(1.6deg);text-align:center}
+#dziennik .szkic img{display:block;margin:0 auto;width:100%;max-height:38cqw;object-fit:contain;mix-blend-mode:multiply;clip-path:inset(0 100% 0 0)}
+#dziennik .szkic.zdjecie{padding:2cqw 2cqw 2.6cqw;background:#e9dcc0;box-shadow:0 .5cqw 1.6cqw rgba(50,30,10,.45),inset 0 0 3cqw rgba(120,85,40,.35)}
+#dziennik .szkic.zdjecie img{mix-blend-mode:normal;max-height:none;filter:sepia(.9) contrast(1.12) saturate(.6) brightness(.95)}
+#dziennik .szkic.zdjecie::before{content:"";position:absolute;z-index:1;top:-2.2cqw;left:34%;width:24%;height:5cqw;background:rgba(214,196,150,.72);transform:rotate(-3deg);box-shadow:0 .2cqw .5cqw rgba(60,40,15,.25)}
+#dziennik:not(.ukryj) .szkic img{animation:rysuj 1.5s .8s cubic-bezier(.4,0,.3,1) forwards}
+#dziennik .szkic.zdjecie img{clip-path:none!important;animation:none!important}
+@keyframes rysuj{to{clip-path:inset(0 0 0 0)}}
+#dziennik .szkic figcaption{font-family:Caveat,cursive;font-size:clamp(14px,3.2cqw,22px);color:#5a3a1a;margin-top:.4cqw}
+#dziennik .opis{flex:1 1 auto;min-height:0;overflow:auto;margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;font-size:clamp(14px,2.8cqw,22px);line-height:1.4;color:#24180a}
+#dziennik .opis.przewin{-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}   /* na małym ekranie długi opis przewija się kółkiem: zanikający dół to podpowiedź */
+#dziennik .dol{border-top:.25cqw solid rgba(59,40,18,.6);margin-top:2.6cqw;padding-top:2cqw}
+#dziennik .dopisek{font-family:Caveat,cursive;font-size:clamp(17px,3.3cqw,26px);line-height:1.2;color:#6b2a12;transform:rotate(-.8deg);margin:0 0 1.4cqw}
+#dziennik .zacheta{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;color:#4e3a1f;font-size:clamp(14px,2.4cqw,18px);margin:0 0 1.4cqw}
+#dziennik .zrodlo{font-size:clamp(11px,1.65cqw,13px);line-height:1.4;color:#4e3a1f;margin:0}
+#dziennik .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:2.6cqw}
+#dziennik button{border-color:#2b1d0e;color:#2b1d0e;background:transparent;font-size:15px;border-radius:3px}
+#dziennik button.main{background:#2b1d0e;color:#f3e6c8;font-size:15px;padding:10px 18px}
+#dziennik button:focus-visible{outline-color:#8a3b12}
+@media (max-width:820px){#dziennik{right:16px;left:16px;width:auto}}
+#dziennik kbd,#toast kbd{display:inline-block;min-width:1.5em;padding:0 5px;border-radius:3px;background:#f3e6c8;color:#2b1d0e;font:700 12px/1.5 'Roboto Condensed',system-ui,sans-serif;text-align:center;margin-right:4px}
+#toast{position:fixed;left:50%;top:12vh;transform:translateX(-50%);text-align:center;background:rgba(0,0,0,.66);padding:10px 26px 12px;border-radius:3px;pointer-events:none;transition:opacity .5s,transform .5s;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+#toast .maly{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--acc);font-weight:700}
+#toast .duzy{font-family:Fraunces,Georgia,serif;font-size:clamp(26px,3.4vw,38px);line-height:1.1}
+#toast.ukryj{transform:translateX(-50%) translateY(-8px)}
+#hud{position:fixed;right:28px;top:22px;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-family:'Roboto Condensed',system-ui,sans-serif;color:#fff;text-transform:uppercase;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.6);pointer-events:none}
+#hud .hEt{font-size:13px;font-weight:700;letter-spacing:.22em;color:var(--acc)}
+#hud .hLicz{font-size:34px;font-weight:700;line-height:1;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+#hud .hLicz i{font-style:normal;font-size:20px;color:rgba(255,255,255,.65);margin-left:3px}
+#hud .hCzas{font-size:14px;font-weight:600;letter-spacing:.12em;color:rgba(255,255,255,.75);font-variant-numeric:tabular-nums}
+#panel{position:fixed;left:12px;bottom:12px;width:min(340px,calc(100vw - 24px));background:var(--glass);border-radius:10px;padding:10px 12px;font-size:13px}
+#panel summary{cursor:pointer;font-weight:600;min-height:28px}
+#panel .btns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#panel button{font-size:13px;min-height:36px;padding:4px 10px}
+#lista{max-height:24vh;overflow:auto;font-variant-numeric:tabular-nums}
+#lista div{display:grid;grid-template-columns:4.5em 2em 1fr;gap:6px;border-bottom:1px solid rgba(255,255,255,.08)}
+.ekran{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 20px 0 clamp(24px,8vw,140px);transition:opacity 1.1s;background:linear-gradient(90deg,rgba(3,12,16,.74),rgba(3,12,16,.38) 42%,transparent 68%)}
+#tytul{justify-content:flex-end;padding-bottom:15vh;background:radial-gradient(ellipse 70% 60% at 0% 100%,rgba(3,10,14,.82),rgba(3,10,14,.45) 55%,transparent 80%),linear-gradient(0deg,rgba(3,10,14,.5),transparent 40%)}
+.ekran.ukryj{visibility:hidden;transition:opacity 1.1s,visibility 0s 1.1s}
+.logo{font-family:'Pirata One',Fraunces,Georgia,serif;font-weight:400;font-size:clamp(48px,6.4vw,92px);line-height:.95;letter-spacing:.01em;margin:0 0 26px;color:#f6e7c1;text-shadow:0 2px 0 #3a2410,0 4px 24px rgba(0,0,0,.65)}
+#tytul .logo{margin-bottom:14px}
+.nacisnij{margin:0;font-size:22px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#fff4da;text-shadow:0 0 2px rgba(0,0,0,.9),0 2px 14px rgba(0,0,0,.9);opacity:0;transition:opacity 1.2s}
+.nacisnij.gotowy{opacity:1;animation:puls 2.6s ease-in-out 1.2s infinite}
+@keyframes puls{50%{opacity:.55}}
+#napisy{position:fixed;inset:0;overflow:hidden;background:linear-gradient(90deg,rgba(2,8,11,.9),rgba(2,8,11,.8) 50%,rgba(2,8,11,.9));opacity:1;transition:opacity 1s;cursor:pointer}
+#napisy.ukryj{opacity:0;visibility:hidden;transition:opacity 1s,visibility 0s 1s}
+#napisy .rolka{position:absolute;left:50%;top:0;width:min(620px,88vw);transform:translate(-50%,100vh);text-align:center;color:#ece1c6}
+#napisy.jedzie .rolka{animation:rolka var(--czas,60s) linear forwards}
+@keyframes rolka{to{transform:translate(-50%,calc(-100% - 10vh))}}
+#napisy .logo{margin:0 0 10px}
+#napisy .autor{font-size:21px;letter-spacing:.06em;margin:0 0 18vh}
+#napisy h3{margin:0 0 6px;font:700 14px/1.3 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--acc)}
+#napisy .blok{margin:0 0 9vh}
+#napisy .blok p{margin:0 0 4px;font-size:19px;line-height:1.45}
+#napisy .blok small{display:block;font-size:14.5px;color:#b9ad92;margin:2px 0 10px}
+#napisy .final{margin:22vh 0 0;font-family:Fraunces,Georgia,serif;font-style:italic;font-size:clamp(26px,3vw,34px);color:#f6e7c1}
+#napisy .wyjscie{position:fixed;right:28px;bottom:22px;display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:4px 10px;background:transparent;border:0;border-radius:0;color:#fff;font:700 20px/1 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.6)}
+#napisy .wyjscie:hover{background:transparent;opacity:.85}
+@media (prefers-reduced-motion:reduce){#napisy{overflow-y:auto}#napisy .rolka{position:relative;transform:translateX(-50%);padding:10vh 0}#napisy.jedzie .rolka{animation:none}}
+:is(#menu,#pauza) ul{list-style:none;margin:0;padding:0;width:min(340px,84vw)}
+:is(#menu,#pauza) li{border-bottom:1px solid rgba(243,230,200,.2);opacity:0;transform:translateX(-14px);transition:opacity .6s,transform .6s;transition-delay:calc(var(--i) * 90ms + .3s)}
+:is(#menu,#pauza) li:nth-child(1){border-bottom-color:rgba(243,230,200,.38)}
+:is(#menu,#pauza).wjazd li{opacity:1;transform:none}
+:is(#menu,#pauza) li button{width:100%;text-align:left;background:transparent;border:0;border-radius:0;min-height:50px;padding:10px 14px;font:600 22px/1.2 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(243,230,200,.7);transition:color .2s,background .3s}
+:is(#menu,#pauza) li button:hover,:is(#menu,#pauza) li button:focus{color:#fff8e6;background:linear-gradient(90deg,rgba(255,214,140,.24),transparent 85%)}
+:is(#menu,#pauza) li button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+:is(#menu,#pauza) .suwak{display:flex;flex-direction:column;gap:6px;padding:10px 14px 12px;cursor:pointer}
+:is(#menu,#pauza) .suwak span{display:flex;justify-content:space-between;font:600 22px/1.2 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(243,230,200,.7);transition:color .2s}
+:is(#menu,#pauza) .suwak:hover span,:is(#menu,#pauza) .suwak:focus-within span{color:#fff8e6}
+:is(#menu,#pauza) .suwak:focus-within{background:linear-gradient(90deg,rgba(255,214,140,.24),transparent 85%)}
+:is(#menu,#pauza) .suwak output{font-variant-numeric:tabular-nums}
+:is(#menu,#pauza) .suwak input{width:100%;height:28px;margin:0;accent-color:var(--acc);cursor:pointer}
+:is(#menu,#pauza) .suwak input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#pauza{background:linear-gradient(90deg,rgba(3,12,16,.86),rgba(3,12,16,.6) 45%,rgba(3,12,16,.35));transition:opacity .25s}
+#pauza.ukryj{transition:opacity .25s,visibility 0s .25s}
+#pauza li{transition-delay:calc(var(--i) * 40ms)}
+#pauza .logo{font-size:clamp(40px,4.6vw,64px);margin-bottom:20px}
+#sterowanie{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(90deg,rgba(2,8,11,.9),rgba(2,8,11,.8) 50%,rgba(2,8,11,.9));opacity:1;transition:opacity .5s;color:#ece1c6;overflow-y:auto}
+#sterowanie.ukryj{opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
+#sterowanie .tabela{width:min(860px,92vw);padding:6vh 0 12vh}
+#sterowanie h2{margin:0 0 4vh;font:700 clamp(30px,3.4vw,44px)/1 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#fff8e6}
+#sterowanie .kolumny{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,92vw),1fr));gap:4vh 56px}
+#sterowanie h3{margin:0 0 10px;font:700 14px/1.3 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--acc)}
+#sterowanie dl{margin:0 0 3.5vh;display:grid;grid-template-columns:auto 1fr;gap:9px 18px;align-items:center}
+#sterowanie dt{display:flex;gap:5px;justify-content:flex-end;flex-wrap:wrap;min-width:150px}
+#sterowanie dd{margin:0;font-size:17px;line-height:1.35}
+#sterowanie dd small{display:block;font-size:14px;color:#b9ad92}
+#sterowanie kbd{display:inline-block;min-width:2em;padding:3px 8px;border:2px solid #f3e6c8;border-radius:5px;color:#fff8e6;font:700 14px/1.2 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.04em;text-align:center;text-transform:uppercase}
+#sterowanie .wyjscie{position:fixed;right:28px;bottom:22px;display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:4px 10px;background:transparent;border:0;border-radius:0;color:#fff;font:700 20px/1 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.6);cursor:pointer}
+#sterowanie .wyjscie:hover{opacity:.85}
+#sterowanie .wyjscie:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pasek{position:fixed;left:0;right:0;height:11vh;background:#000;z-index:4;pointer-events:none;transition:transform 1s cubic-bezier(.6,0,.3,1)}
+#pasekG{top:0;transform:translateY(-100%)}#pasekD{bottom:0;transform:translateY(100%)}
+body.kino #pasekG,body.kino #pasekD{transform:none}
+#winieta{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 42%,rgba(0,0,0,.58));opacity:0;transition:opacity .8s}
+body.ogladanie #winieta{opacity:1}
+#akcja{position:fixed;left:50%;bottom:6vh;transform:translateX(-50%);width:min(660px,92vw);text-align:center;pointer-events:none;transition:opacity .5s,transform .5s}
+#akcja.ukryj{transform:translate(-50%,10px)}
+#akcja .akcje{display:flex;justify-content:center;gap:clamp(20px,4vw,44px)}
+#bCzytaj,#bOdlozT{pointer-events:auto;display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:4px 10px;background:transparent;border:0;border-radius:0;color:#fff;font:700 20px/1 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.6)}
+#bCzytaj:hover,#bOdlozT:hover{background:transparent;opacity:.85}
+.klawisz{width:50px;height:36px;flex:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,.8))}
+.pieczec{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#b8452c,#7a1f12 72%);color:#f6ead0;font:700 21px/1 Fraunces,Georgia,serif;box-shadow:0 0 0 3px rgba(122,31,18,.35),inset 0 -2px 5px rgba(0,0,0,.4);animation:pieczec 2.2s ease-in-out infinite}
+.lupa{width:38px;height:38px;flex:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,.8))}
+@keyframes pieczec{50%{box-shadow:0 0 0 7px rgba(184,69,44,.18),inset 0 -2px 5px rgba(0,0,0,.4)}}
+#aObrot{margin:10px 0 0;font-size:14.5px;color:#efe4c9;text-shadow:0 1px 8px rgba(0,0,0,.9)}
+#napisKino{position:fixed;left:0;right:0;bottom:0;height:11vh;display:flex;align-items:center;justify-content:center;padding:0 24px;z-index:5;text-align:center;font-family:Fraunces,Georgia,serif;font-style:italic;font-size:clamp(16px,1.8vw,21px);line-height:1.35;color:#efe4c9;pointer-events:none;opacity:0;transition:opacity 1.2s}
+body.kino #napisKino.jest{opacity:1}
+#napisKino kbd,#ruchPodp kbd{display:inline-block;min-width:1.6em;padding:0 6px;margin:0 2px;border-radius:4px;background:#f3e6c8;color:#2b1d0e;font:700 .78em/1.55 'Roboto Condensed',system-ui,sans-serif;font-style:normal;text-align:center;vertical-align:.1em}
+#ruchPodp{position:fixed;left:50%;bottom:8vh;transform:translateX(-50%);margin:0;padding:12px 24px;border-radius:999px;background:rgba(12,9,4,.6);border:1px solid rgba(243,230,200,.35);font-size:19px;font-weight:600;color:#fbf3df;white-space:nowrap;pointer-events:none;transition:opacity .6s,transform .6s}
+#ruchPodp kbd{font-size:16px;min-width:1.9em}
+#ruchPodp.ukryj{transform:translate(-50%,10px)}
+#wejscie{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:#06161c;transition:opacity 1.2s}
+#wejscie.jest{display:grid}
+#wejscie button{background:transparent;border:1px solid rgba(243,230,200,.4);border-radius:0;padding:16px 30px;font:600 22px/1.2 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#fff4da}
+#wejscie button:hover{background:rgba(243,230,200,.08)}
+#zaslona{position:fixed;inset:0;background:#06161c;pointer-events:none;opacity:1;transition:opacity 1.4s}
+@media (prefers-reduced-motion:reduce){.pieczec,.lupa{animation:none}#dziennik .kartka,#dziennik::before{transition:none}#dziennik .szkic img{animation:none!important;clip-path:none}#ruchPodp,#winieta,#akcja,#napisKino,.pasek,.warstwa,.ekran,#menu li,#sterowanie,#pomoc,#zaslona,#dziennik,#toast{transition:none}.nacisnij.gotowy{animation:none}}
+</style>
+</head>
+<body>
+<div id="winieta"></div>
+<div id="akcja" class="ukryj">
+  <div class="akcje">
+  <button id="bCzytaj" aria-label="F: zbadaj">
+    <svg class="lupa" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="17" cy="17" r="13" fill="rgba(0,0,0,.28)" stroke="#fff" stroke-width="2.4"/>
+      <line x1="26.5" y1="26.5" x2="36" y2="36" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/>
+      <text x="17" y="22.6" text-anchor="middle" font-family="'Roboto Condensed',Arial,sans-serif" font-weight="700" font-size="16" fill="#fff">F</text>
+    </svg>
+    <span class="etykieta">Zbadaj</span>
+  </button>
+  <button id="bOdlozT" aria-label="ESC: odłóż">
+    <svg class="klawisz" viewBox="0 0 56 40" aria-hidden="true">
+      <rect x="2" y="5" width="52" height="30" rx="7" fill="rgba(0,0,0,.28)" stroke="#fff" stroke-width="2.4"/>
+      <text x="28" y="25.6" text-anchor="middle" font-family="'Roboto Condensed',Arial,sans-serif" font-weight="700" font-size="15" letter-spacing="1" fill="#fff">ESC</text>
+    </svg>
+    <span class="etykieta">Odłóż</span>
+  </button>
+  </div>
+  <p id="aObrot">Przeciągnij myszą, żeby obrócić. Kółko przybliża.</p>
+</div>
+<div id="napisKino" aria-live="polite"></div>
+<p id="ruchPodp" class="ukryj" role="status"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, aby chodzić</p>
+<div id="zaslona"></div>
+<div id="wejscie"><button id="bWejdz">Kliknij, żeby wejść na wyspę</button></div>
+<div class="pasek" id="pasekG"></div><div class="pasek" id="pasekD"></div>
+<div id="celownik" class="brak"></div>
+<div id="pomoc" class="ukryj" role="status" aria-live="polite"></div>
+<div id="hud" class="brak"></div>
+
+<section id="tytul" class="ekran">
+  <h1 class="logo">Wyspa odkryć</h1>
+  <p class="nacisnij" id="nacisnij">Naciśnij dowolny klawisz</p>
+</section>
+
+<nav id="menu" class="ekran ukryj" aria-label="Menu główne">
+  <p class="logo">Wyspa odkryć</p>
+  <ul>
+    <li style="--i:0"><button id="bRozpocznij">Rozpocznij</button></li>
+    <li style="--i:1"><button id="mSterowanie">Sterowanie</button></li>
+    <li style="--i:2"><label class="suwak"><span>Głośność <output id="mGlosW">100%</output></span><input type="range" id="mGlos" min="0" max="100" step="5" value="100"></label></li>
+    <li style="--i:3"><button id="mNapisy">Autorzy i licencje</button></li>
+  </ul>
+</nav>
+
+<nav id="pauza" class="ekran ukryj" aria-label="Pauza">
+  <p class="logo">Pauza</p>
+  <ul>
+    <li style="--i:0"><button id="pWznow">Wznów</button></li>
+    <li style="--i:1"><button id="pOdNowa">Rozpocznij ponownie</button></li>
+    <li style="--i:2"><label class="suwak"><span>Głośność <output id="pGlosW">100%</output></span><input type="range" id="pGlos" min="0" max="100" step="5" value="100"></label></li>
+    <li style="--i:3"><label class="suwak"><span>Czułość myszy <output id="pCzulW">100%</output></span><input type="range" id="pCzul" min="20" max="250" step="10" value="100"></label></li>
+    <li style="--i:4"><button id="pSterowanie">Sterowanie</button></li>
+    <li style="--i:5"><button id="pWyjdz">Wyjdź do menu</button></li>
+  </ul>
+</nav>
+
+<section id="sterowanie" class="ukryj" aria-label="Sterowanie" aria-modal="true" role="dialog">
+  <div class="tabela">
+    <h2>Sterowanie</h2>
+    <div class="kolumny">
+      <div>
+        <h3>Ruch</h3>
+        <dl>
+          <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>chodzenie<small>pierwsze naciśnięcie łapie mysz</small></dd>
+          <dt><kbd>Mysz</kbd></dt><dd>rozglądanie</dd>
+          <dt><kbd>Shift</kbd></dt><dd>sprint<small>tylko do przodu</small></dd>
+          <dt><kbd>Spacja</kbd></dt><dd>skok<small>przez niskie kamienie i kłody</small></dd>
+        </dl>
+        <h3>Sesja</h3>
+        <dl>
+          <dt><kbd>ESC</kbd></dt><dd>pauza<small>wznów, zacznij od nowa, głośność, czułość myszy, wyjście do menu</small></dd>
+          <dt><kbd>E</kbd></dt><dd>zakończ wcześniej</dd>
+          <dt><kbd>R</kbd></dt><dd>zacznij od nowa</dd>
+          <dt><kbd>M</kbd></dt><dd>wycisz dźwięk</dd>
+          <dt><kbd>T</kbd></dt><dd>marker testowy BIOPAC</dd>
+        </dl>
+      </div>
+      <div>
+        <h3>Znaleziska</h3>
+        <dl>
+          <dt><kbd>LPM</kbd></dt><dd>kopanie<small>przytrzymaj przy kopcu z błyskiem</small></dd>
+          <dt><kbd>F</kbd></dt><dd>podnieś znalezisko</dd>
+          <dt><kbd>LPM</kbd></dt><dd>obracanie trzymanego przedmiotu<small>przeciągnij myszą, z tyłu coś bywa</small></dd>
+          <dt><kbd>Kółko</kbd></dt><dd>przybliżanie</dd>
+          <dt><kbd>F</kbd></dt><dd>zbadaj: otwórz Dziennik odkryć</dd>
+          <dt><kbd>F</kbd></dt><dd>w dzienniku: odłóż na plażę</dd>
+          <dt><kbd>ESC</kbd></dt><dd>odłóż od razu<small>w dzienniku: zamknij wpis</small></dd>
+        </dl>
+        <h3>Menu</h3>
+        <dl>
+          <dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>wybór pozycji<small>albo W i S</small></dd>
+          <dt><kbd>←</kbd><kbd>→</kbd></dt><dd>głośność na suwaku<small>albo A i D</small></dd>
+          <dt><kbd>Enter</kbd></dt><dd>zatwierdź</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+  <button id="bSterowanieWroc" class="wyjscie" aria-label="ESC: powrót do menu">
+    <svg class="klawisz" viewBox="0 0 56 40" aria-hidden="true">
+      <rect x="2" y="5" width="52" height="30" rx="7" fill="rgba(0,0,0,.28)" stroke="#fff" stroke-width="2.4"/>
+      <text x="28" y="25.6" text-anchor="middle" font-family="'Roboto Condensed',Arial,sans-serif" font-weight="700" font-size="15" letter-spacing="1" fill="#fff">ESC</text>
+    </svg>
+    Powrót
+  </button>
+</section>
+
+<section id="napisy" class="ukryj" aria-label="Autorzy i licencje">
+  <div class="rolka">
+    <p class="logo">Wyspa odkryć</p>
+    <p class="autor">Dawid K. · s35108</p>
+    <div class="blok"><h3>Pomysł, projekt i kod</h3><p>Dawid K.</p><small>XR Living Lab</small></div>
+    <div class="blok"><h3>Muzyka w menu</h3><p>„Pirate Cave Ambience with Relaxing Music”</p><small>Realms of Ambience, YouTube: youtube.com/watch?v=D6ard0kwYnE</small></div>
+    <div class="blok"><h3>Odgłosy wyspy</h3><p>„Tropical Island Ambience &amp; Optional Music”</p><small>Ollie Ambience, YouTube: youtube.com/watch?v=kkOuS-4GBlE</small>
+      <p>Fale i mewy: jasinski, transitking, RandomMind, Rango Mango</p><small>OpenGameArt.org, CC0 · opengameart.org/content/beach-ocean-waves, …/water-waves, …/sea-and-river-wave-sounds, …/solo-seagull-sound-effects</small>
+      <p>Kroki, kopanie i dźwięki interfejsu</p><small>generowane w przeglądarce</small></div>
+    <div class="blok"><h3>Muzyka dodatkowa</h3><p>Eldritch Grim, KarateStudios, Cleyton Kauffman</p><small>OpenGameArt.org, CC0 · opengameart.org/content/chest-of-adventure, …/pirate-adventure, …/seaside-village, …/underwater-theme-ii</small></div>
+    <div class="blok"><h3>Godło Królestwa Polskiego</h3><p>Skan 3D: Wirtualne Muzea Małopolski</p><small>Muzeum Farmacji UJ CM w Krakowie, nr inw. KGZ 5200 · sketchfab.com/3d-models/none-dedaa883bddd4915a5a301d30e1ead4a · CC0</small><p>Opis na podstawie tekstu Katarzyny Jaworskiej</p><small>muzea.malopolska.pl/en/objects-list/889 · CC BY 4.0</small></div>
+    <div class="blok"><h3>Waza apteczna (hydria)</h3><p>Skan 3D: Wirtualne Muzea Małopolski</p><small>Muzeum Farmacji UJ CM w Krakowie, nr inw. KGZ 5919 · sketchfab.com/3d-models/hydria-apothecary-vase-7d6938c0c0b54b06a0210a982a73023e · CC0</small></div>
+    <div class="blok"><h3>„Stańczyk”</h3><p>Jan Matejko (1862), domena publiczna</p><small>Model ramy z obrazem: Pedro Belthori · sketchfab.com/3d-models/wooden-art-frame-stanczyk-1862-690aa11fdd2348e48f915b01ad2258dc · CC BY 4.0</small></div>
+    <div class="blok"><h3>Obraz</h3><p>Iwan Ajwazowski, „Dziewiąta fala” (1850)</p><small>Wikimedia Commons (Google Art Project), domena publiczna · commons.wikimedia.org</small></div>
+    <div class="blok"><h3>Modele 3D · Poly Haven, CC0</h3><p>Treasure Chest</p><small>Rico Cilliers · polyhaven.com/a/treasure_chest</small><p>Fancy Picture Frame 02</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/fancy_picture_frame_02</small><p>Ship Pinnace</p><small>James Ray Cock, Rico Cilliers, Nicolò Zubbini, Yann Kervran · polyhaven.com/a/ship_pinnace</small><p>Modular Wooden Pier</p><small>Rico Cilliers · polyhaven.com/a/modular_wooden_pier</small><p>Cannon 01</p><small>Yann Kervran, James Ray Cock · polyhaven.com/a/cannon_01</small><p>Wooden Barrels 01</p><small>James Ray Cock · polyhaven.com/a/wooden_barrels_01</small><p>Wooden Crate 01</p><small>James Ray Cock · polyhaven.com/a/wooden_crate_01</small><p>Wooden Lantern 01</p><small>James Ray Cock · polyhaven.com/a/wooden_lantern_01</small><p>Fern 02</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/fern_02</small><p>Anthurium Botany 01</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/anthurium_botany_01</small><p>Calathea Orbifolia 01</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/calathea_orbifolia_01</small><p>Pachira Aquatica 01</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/pachira_aquatica_01</small><p>Palmy: Free Palm TreeZ v3, Palm tree v2</p><small>Nobiax (yughues) · opengameart.org/content/free-palm-treez-v3, …/palm-tree-v2 · CC0</small><p>Palma low poly</p><small>Julius · opengameart.org/content/palm-tree-v2-low-poly-edition · CC0</small></div>
+    <div class="blok"><h3>Skały, obóz i horyzont · Poly Haven, CC0</h3><p>Coast Rocks 01</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/coast_rocks_01</small><p>Coast Rocks 05</p><small>Rob Tuytel · polyhaven.com/a/coast_rocks_05</small><p>Sand Rocks Small 01</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/sand_rocks_small_01</small><p>Rock 07</p><small>Jenelle van Heerden · polyhaven.com/a/rock_07</small><p>Rock 09</p><small>Jenelle van Heerden · polyhaven.com/a/rock_09</small><p>Namaqualand Stones 01</p><small>Greg Zaal, Jenelle van Heerden · polyhaven.com/a/namaqualand_stones_01</small><p>Wooden Bucket 01</p><small>James Ray Cock · polyhaven.com/a/wooden_bucket_01</small><p>Dead Tree Trunk</p><small>Rob Tuytel · polyhaven.com/a/dead_tree_trunk</small><p>Dry Branches Medium 01</p><small>Rico Cilliers · polyhaven.com/a/dry_branches_medium_01</small><p>Dutch Ship Medium</p><small>James Ray Cock, Rico Cilliers, Nicolò Zubbini · polyhaven.com/a/dutch_ship_medium</small></div>
+    <div class="blok"><h3>Piasek i światło · Poly Haven, CC0</h3><p>Coast Sand 01</p><small>Rob Tuytel · polyhaven.com/a/coast_sand_01</small><p>Secluded Beach (HDRI)</p><small>Greg Zaal, Rico Cilliers · polyhaven.com/a/secluded_beach</small></div>
+    <div class="blok"><h3>Kroje pisma</h3><p>Roboto Condensed, Pirata One, Fraunces, Caveat</p><small>Google Fonts, SIL Open Font License 1.1 · fonts.google.com</small></div>
+    <div class="blok"><h3>Silnik</h3><p>three.js</p><small>licencja MIT · threejs.org</small><p>Mapa normalnych wody (waternormals.jpg)</p><small>przykłady three.js, licencja MIT · github.com/mrdoob/three.js</small></div>
+    <p class="final">Dzięki za grę</p>
+  </div>
+  <button id="bNapisyWroc" class="wyjscie" aria-label="ESC: powrót do menu">
+    <svg class="klawisz" viewBox="0 0 56 40" aria-hidden="true">
+      <rect x="2" y="5" width="52" height="30" rx="7" fill="rgba(0,0,0,.28)" stroke="#fff" stroke-width="2.4"/>
+      <text x="28" y="25.6" text-anchor="middle" font-family="'Roboto Condensed',Arial,sans-serif" font-weight="700" font-size="15" letter-spacing="1" fill="#fff">ESC</text>
+    </svg>
+    <span>Powrót</span>
+  </button>
+</section>
+
+<section id="koniec" class="warstwa ukryj">
+  <h2>Dziękuję za wspólny spacer</h2>
+  <p>Odkopane rzeczy zostały na plaży. Możesz zakończyć albo przejść wyspę jeszcze raz.</p>
+  <div class="btns"><button class="main" id="bZakoncz">Zakończ</button><button id="bJeszcze">Jeszcze raz</button></div>
+</section>
+
+<div id="toast" class="ukryj" role="status" aria-live="polite"><div class="maly" id="tMaly"></div><div class="duzy" id="tDuzy"></div></div>
+
+<aside id="dziennik" class="ukryj" aria-labelledby="dTytul">
+ <div class="kartka">
+  <div class="gora">
+   <div>
+    <p class="naglowek"><span>Dziennik odkryć</span><span id="dNaglowek"></span></p>
+    <h3 id="dTytul"></h3>
+    <p class="meta" id="dMeta"></p>
+   </div>
+   <figure class="szkic" id="dFigura"><img id="dSzkic" alt=""><figcaption id="dPodpisSzkicu"></figcaption></figure>
+  </div>
+  <p class="opis" id="dOpis"></p>
+  <div class="dol">
+   <p class="dopisek brak" id="dDopisek"></p>
+   <p class="zacheta brak" id="dZacheta">Coś jeszcze? Obróć przedmiot i przyjrzyj mu się z każdej strony.</p>
+   <p class="zrodlo" id="dZrodlo"></p>
+  </div>
+  <div class="btns">
+    <button class="main" id="bOdloz"><kbd>F</kbd>Odłóż na plażę</button>
+    <button id="bOgladaj"><kbd>ESC</kbd>Obejrzyj jeszcze</button>
+  </div>
+ </div>
+</aside>
+
+<details id="panel" class="brak">
+  <summary>Panel prowadzącego (markery, tryb OFF)</summary>
+  <div class="btns">
+    <button id="bTest">Marker testowy (T)</button>
+    <button id="bEnd">Zakończ sesję (E)</button>
+    <button id="bReset">Reset (R)</button>
+    <button id="bDzwiek">Dźwięk: wł. (M)</button>
+    <button id="bKopiuj">Kopiuj dziennik</button>
+  </div>
+  <div id="lista"></div>
+</details>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js"></script>
+<script>
+{
+// =================== Konfiguracja ===================
+const FLAGI = location.hash.slice(1).split('-');           // #test, #debug albo #debug-test
+const SPEED = FLAGI.includes('test') ? 10 : 1;              // test: oś czasu 10x szybciej
+const DEBUG = FLAGI.includes('debug');
+
+// =================== Debug: log w konsoli, wewnętrzne sprawdzenia, nakładka ===================
+const T0 = performance.now(), bledyCheck = [];
+const KOLOR_KAT = {stan: '#e9b44c', etap: '#7fd1ff', kop: '#d9b77a', znal: '#9be37f', zasoby: '#c9a0ff', audio: '#ff9fb2', wejscie: '#aaaaaa', marker: '#ffffff', check: '#ff6b6b', blad: '#ff3b3b'};
+function dbg(kat, ...dane) {
+  if (!DEBUG) return;
+  const t = ((performance.now() - T0) / 1000).toFixed(2).padStart(7);
+  console.log(`%c${t}s %c[${kat}]`, 'color:#888', `color:${KOLOR_KAT[kat] || '#ccc'};font-weight:bold`, ...dane);
+}
+function sprawdz(ok, opis, dane) {
+  if (!DEBUG || ok) return true;
+  if (!bledyCheck.includes(opis)) { bledyCheck.push(opis); console.error('[CHECK FAIL]', opis, dane ?? ''); }
+  return false;
+}
+if (DEBUG) {
+  addEventListener('error', e => dbg('blad', e.message, `${e.filename}:${e.lineno}`));
+  addEventListener('unhandledrejection', e => dbg('blad', 'Promise:', e.reason));
+  console.log('%cWyspa odkryć: tryb debug. W konsoli: gra.stan(), gra.odkop(1), gra.skocz("refleksja"), gra.tp(x, z), gra.markery()', 'background:#1d2626;color:#ffc857;padding:4px 8px');
+}
+const A = '../assets/wyspa/';
+const R_WYSPY = 33, OCZY = 1.6, ZASIEG_KOPANIA = 3.6;
+const T_INTRO = 25, T_LIMIT_CWICZENIA = 235, T_REFLEKSJA = 30, T_OUTRO = 20;
+
+// Znaleziska: pozycja, model, opis do dziennika i sekret widoczny dopiero po obróceniu.
+// szkic: podpis rysunku w dzienniku; muzyka: opcjonalny plik (assets/wyspa/muzyka/...) grany przy otwarciu wpisu.
+// Kody markerów: 20+n kopanie, 30+n podniesienie, 40+n dziennik, 50+n odłożenie, 60+n odkrycie, 70+n sekret.
+const ZNALEZISKA = [
+  {id: 1, x: 7, z: -9, typ: 'obraz', tytul: 'Dziewiąta fala', meta: 'Iwan Ajwazowski, 1850, olej na płótnie',
+   opis: 'Na obrazie burza: złamany maszt, kilku ludzi uczepionych drewna, a za nimi rośnie fala. Żeglarze wierzyli, że dziewiąta z kolei jest najgroźniejsza, stąd tytuł. Wyżej słońce przebija się przez chmury i zalewa wodę złotem. To reprodukcja „Dziewiątej fali” Iwana Ajwazowskiego z 1850 roku. Oryginał wisi w Muzeum Rosyjskim w Petersburgu.',
+   szkic: 'Odbitka wklejona do dziennika', muzyka: null,
+   sekret: 'Z tyłu tylko surowe płótno na krośnie. Cała ta burza mieści się w cienkiej warstwie farby.',
+   zrodlo: 'Reprodukcja: Wikimedia Commons (Google Art Project), domena publiczna. Rama: Poly Haven, CC0.'},
+  {id: 2, x: -10, z: -3, typ: 'waza', tytul: 'Waza apteczna', meta: 'Hydria z Savony, koniec XVII wieku, majolika',
+   opis: 'Niebieska waza z majoliki, apteczna hydria zrobiona w Savonie we Włoszech pod koniec XVII wieku. Na wstędze napis „Aquæ Plantag:s”, czyli trzymano w niej wodę z babki zwyczajnej. Herbarz Marcina Siennika z 1568 roku zalecał ją na rany i na ból zębów. Uchwyty kończą się głowami dziwnych zwierząt, a u dołu wystaje maszkaron. Jego pyszczek, zatkany korkiem, służył do nalewania. Oryginał jest w Muzeum Farmacji UJ CM w Krakowie, w kolekcji, którą w 1976 roku podarował muzeum londyński aptekarz Mateusz Grabowski.',
+   szkic: 'Szkic z natury, przy wydmie', muzyka: null,
+   sekret: 'Z tyłu centaur zabija smoka. Z przodu tego nie widać, tam człowiek trzyma na smyczy smoka o dwóch głowach.',
+   zrodlo: 'Model 3D: Wirtualne Muzea Małopolski, CC0. Muzeum Farmacji UJ CM, nr inw. KGZ 5919, fakty z opisu na muzea.malopolska.pl.'},
+  {id: 3, x: -13, z: 9, typ: 'godlo', tytul: 'Godło Królestwa Polskiego', meta: 'Z apteki w Jędrzejowie, 1815–1830, żeliwo i drewno',
+   opis: 'Godło Królestwa Polskiego, odlane z żeliwa. Po 1815 roku takie godła wieszano nad wejściem do aptek, to wisiało w Jędrzejowie. Dwugłowy orzeł trzyma w szponach berło i jabłko, a na piersi ma drewnianą tarczę z Białym Orłem. Oryginał jest w Muzeum Farmacji UJ CM w Krakowie, numer KGZ 5200.',
+   szkic: 'Szkic z natury, plaża za palmami', muzyka: null,
+   sekret: 'Z tyłu sterczą żelazne haki. Na nich godło wisiało nad drzwiami apteki.',
+   zrodlo: 'Model 3D: Wirtualne Muzea Małopolski, CC0. Opis na podstawie tekstu Katarzyny Jaworskiej (Muzeum Farmacji UJ CM), CC BY 4.0.'},
+  {id: 4, x: 4, z: 10, typ: 'stanczyk', tytul: 'Stańczyk', meta: 'Jan Matejko, 1862, olej na płótnie',
+   opis: 'Błazen w czerwieni siedzi sam w komnacie, a za drzwiami trwa bal na dworze królowej Bony. Na stole leży list z wiadomością, że Smoleńsk został stracony. Wszyscy się bawią, a jedyny, który rozumie, co to znaczy, to ten, którego nikt nie traktuje poważnie. To „Stańczyk” Jana Matejki z 1862 roku. Oryginał jest w Muzeum Narodowym w Warszawie.',
+   szkic: 'Odbitka wklejona do dziennika', muzyka: null,
+   sekret: 'Z tyłu tylko deski ramy. Wróć do przodu i spójrz w prawo: za drzwiami tańczą i nikt nie patrzy w stronę błazna.',
+   zrodlo: 'Obraz: domena publiczna. Model ramy z obrazem: Pedro Belthori, „Wooden art frame - Stańczyk (1862)”, Sketchfab, CC BY 4.0.'},
+];
+const PLAZA = [[-3.3, 3.4], [-1.1, 2.7], [1.1, 2.7], [3.3, 3.4]];    // miejsca, gdzie lądują odkopane rzeczy (obok startu)
+const START = {x: 0, z: 5.5, yaw: 0};
+
+// =================== Renderer, scena, niebo ===================
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = .6;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.xr.enabled = true;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, .05, 3000);
+camera.rotation.order = 'YXZ';
+scene.add(camera);
+
+const sky = new THREE.Sky(); sky.scale.setScalar(2500); scene.add(sky);
+// Popołudnie (16.12): słońce 22° nad horyzontem (wcześniej 32°), cieplejsze światło, dłuższe cienie, nadal jasno.
+const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(68), THREE.MathUtils.degToRad(200));
+// Niebo (16.12 wieczór): przejrzyste powietrze i nasycony błękit w zenicie, biel zostaje tylko przy słońcu i nad horyzontem.
+sky.material.uniforms.turbidity.value = 2.2; sky.material.uniforms.rayleigh.value = 2.4;
+sky.material.uniforms.mieCoefficient.value = .0025; sky.material.uniforms.mieDirectionalG.value = .8;
+sky.material.fragmentShader = sky.material.fragmentShader.replace('gl_FragColor = vec4( retColor, 1.0 );', `
+  float jasn = dot(retColor, vec3(.299, .587, .114));
+  vec3 kol = mix(vec3(jasn), retColor, 1.5);                                   // nasycenie
+  kol = mix(kol, kol * vec3(.62, .82, 1.08), smoothstep(.04, .55, direction.y)); // głębszy błękit wyżej
+  gl_FragColor = vec4(max(kol, 0.0), 1.0);`);
+// Chmury: kopuła z szumem fBm, przesuwa się z wiatrem. Rzadkie cumulusy, gęstsze nad horyzontem.
+const chmuryU = {uT: {value: 0}, uSlonce: {value: sunDir.clone()}};
+{
+  const g = new THREE.SphereGeometry(2000, 48, 24, 0, Math.PI * 2, 0, Math.PI * .5);
+  const m = new THREE.ShaderMaterial({uniforms: chmuryU, transparent: true, depthWrite: false, side: THREE.BackSide, fog: false,
+    vertexShader: 'varying vec3 vK; void main(){ vK = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `
+      uniform float uT; uniform vec3 uSlonce; varying vec3 vK;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+        return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+      float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++) { s += a * n(p); p = p * 2.03 + 7.1; a *= .5; } return s; }
+      void main(){
+        if (vK.y < .01) discard;
+        vec2 uv = vK.xz / (vK.y + .12) * 1.6 + vec2(uT * .004, uT * .0015);
+        float d = fbm(uv), gest = smoothstep(.5, .74, d);
+        float gora = fbm(uv + uSlonce.xz * .06);                                // od strony słońca jaśniejsze brzegi
+        float a = gest * smoothstep(.01, .14, vK.y) * .9;
+        if (a < .01) discard;
+        vec3 jasna = vec3(1.0, .97, .92) * 1.25, cien = vec3(.62, .66, .74);
+        vec3 c = mix(cien, jasna, clamp(.55 + (d - gora) * 3. + .35 * max(dot(vK, uSlonce), 0.), 0., 1.));
+        gl_FragColor = vec4(c, a);
+        #include <tonemapping_fragment>
+        #include <encodings_fragment>
+      }`});
+  const chmury = new THREE.Mesh(g, m); chmury.renderOrder = -1; chmury.frustumCulled = false; scene.add(chmury);
+}
+sky.material.uniforms.sunPosition.value.copy(sunDir);
+
+const slonce = new THREE.DirectionalLight(0xffdcae, 2.7);
+slonce.position.copy(sunDir).multiplyScalar(60);
+slonce.castShadow = true; slonce.shadow.mapSize.set(2048, 2048);
+Object.assign(slonce.shadow.camera, {left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 170});
+slonce.shadow.bias = -.0005;
+scene.add(slonce);
+scene.add(new THREE.HemisphereLight(0xd6e8ff, 0xf0cf9a, .55));
+
+// Oświetlenie otoczenia z HDRI plaży (Poly Haven, CC0): realistyczne odbicia na ramie i skrzyni.
+const pmrem = new THREE.PMREMGenerator(renderer);
+new THREE.RGBELoader().setDataType(THREE.UnsignedByteType).load(A + 'secluded_beach_1k.hdr', t => {
+  scene.environment = pmrem.fromEquirectangular(t).texture; t.dispose();
+}, null, () => console.warn('Brak HDRI, zostaje samo światło słońca'));
+
+// =================== Teren wyspy ===================
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function wysokoscBazowa(x, z) {
+  const d = Math.hypot(x, z) / R_WYSPY;
+  const baza = 1.7 * (1 - smooth(.5, 1.05, d)) - 1.2 * smooth(.95, 1.4, d) - .15;
+  const wydmy = (.28 * Math.sin(x * .27) * Math.cos(z * .23) + .1 * Math.sin(x * .8 + z * .6)) * (1 - smooth(.55, .95, d));
+  return baza + wydmy;
+}
+const DOL = .5, PROMIEN_DOLU = 1.35;     // dół pod kopcem: teren jest tam niżej, kopiec go przykrywa
+const dolek = (x, z) => { let g = 0; for (const s of ZNALEZISKA) g = Math.max(g, Math.exp(-((x - s.x) ** 2 + (z - s.z) ** 2) / (PROMIEN_DOLU * .72) ** 2)); return g; };
+const wysokosc = (x, z) => wysokoscBazowa(x, z) - DOL * dolek(x, z);
+
+const tl = new THREE.TextureLoader();
+function piasek(rep) {
+  const m = {};
+  for (const [k, f] of [['map', 'diff'], ['normalMap', 'nor_gl'], ['roughnessMap', 'rough']]) {
+    const t = tl.load(`${A}coast_sand_01/coast_sand_01_${f}_1k.jpg`);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8;
+    if (k === 'map') t.encoding = THREE.sRGBEncoding;
+    m[k] = t;
+  }
+  return new THREE.MeshStandardMaterial({...m, vertexColors: true, envMapIntensity: .6});
+}
+const terenGeo = new THREE.PlaneGeometry(110, 110, 220, 220); terenGeo.rotateX(-Math.PI / 2);
+{
+  const p = terenGeo.attributes.position, kol = [];
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), y = wysokosc(x, z); p.setY(i, y);
+    const mokry = 1 - smooth(-.1, .45, y);                          // mokry piasek przy linii wody
+    kol.push(1 - .35 * mokry, 1 - .32 * mokry, 1 - .25 * mokry);
+  }
+  terenGeo.setAttribute('color', new THREE.Float32BufferAttribute(kol, 3));
+  terenGeo.computeVertexNormals();
+}
+const teren = new THREE.Mesh(terenGeo, piasek(36)); teren.receiveShadow = true; scene.add(teren);
+
+// =================== Morze: fale w shaderze, mapa normalnych (three.js, MIT), kolor od płycizny do głębi, piana przy brzegu ===================
+const wodaNorm = new THREE.TextureLoader().load(A + 'woda_normalne.jpg'); wodaNorm.wrapS = wodaNorm.wrapT = THREE.RepeatWrapping; wodaNorm.repeat.set(220, 220);
+const wodaNorm2 = wodaNorm.clone(); wodaNorm2.needsUpdate = true; wodaNorm2.repeat.set(90, 90);   // druga warstwa, większe zmarszczki w inną stronę
+const wodaMat = new THREE.MeshPhysicalMaterial({color: 0x1fb3c0, roughness: .06, metalness: 0, transparent: true, opacity: .8, envMapIntensity: 1.3,
+  normalMap: wodaNorm, normalScale: new THREE.Vector2(.35, .35), clearcoat: 1, clearcoatRoughness: .05, clearcoatNormalMap: wodaNorm2, clearcoatNormalScale: new THREE.Vector2(.5, .5)});
+// Promień linii brzegu (średnia po kierunkach): tam rysujemy pianę i od niego liczymy głębię.
+const PROMIEN_BRZEGU = (() => { let suma = 0; for (let i = 0; i < 48; i++) { const k = i / 48 * Math.PI * 2; let d = R_WYSPY * .6; while (d < R_WYSPY * 1.5 && wysokosc(Math.cos(k) * d, Math.sin(k) * d) > .05) d += .2; suma += d; } return suma / 48; })();
+const wodaU = {uT: {value: 0}, uB: {value: PROMIEN_BRZEGU}};
+wodaMat.onBeforeCompile = s => {
+  s.uniforms.uT = wodaU.uT; s.uniforms.uB = wodaU.uB;
+  s.vertexShader = 'uniform float uT;\nvarying vec2 vW;\n' + s.vertexShader
+    .replace('#include <beginnormal_vertex>', `
+      vec2 q = position.xy;
+      float a1 = q.x*.35 + uT*1.1, a2 = q.y*.5 + uT*.9, a3 = (q.x+q.y)*.9 + uT*1.7;
+      float dx = .12*.35*cos(a1) + .04*.9*cos(a3), dy = .08*.5*cos(a2) + .04*.9*cos(a3);
+      vec3 objectNormal = normalize(vec3(-dx, -dy, 1.0));`)
+    .replace('#include <begin_vertex>', `vec3 transformed = position; transformed.z += .12*sin(a1) + .08*sin(a2) + .04*sin(a3);
+      vW = (modelMatrix * vec4(transformed, 1.0)).xz;`);
+  s.fragmentShader = 'uniform float uT, uB;\nvarying vec2 vW;\n' + s.fragmentShader
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      float d = length(vW), ang = atan(vW.y, vW.x);
+      float glab = smoothstep(uB - 2.0, uB + 22.0, d);                       // 0 płycizna przy plaży, 1 otwarte morze
+      vec3 plytko = vec3(.36, .86, .82), srednio = vec3(.10, .62, .72), gleboko = vec3(.03, .30, .48);
+      diffuseColor.rgb = mix(mix(plytko, srednio, smoothstep(0.0, .25, glab)), gleboko, smoothstep(.25, 1.0, glab));
+      diffuseColor.a = mix(.5, .96, smoothstep(0.0, .6, glab));
+      diffuseColor.a = max(diffuseColor.a, smoothstep(40.0, 50.0, max(abs(vW.x), abs(vW.y))));   // dno (110 × 110 m) kończy się na 55 m: dalej woda nieprzezroczysta, bez widocznej krawędzi
+      // Piana: pas wzdłuż brzegu, który podchodzi i cofa się z falą, poszarpany kierunkowo.
+      float linia = uB + .35 + .45*sin(uT*.8 + ang*5.0) + .25*sin(uT*1.3 - ang*11.0);
+      float pas = smoothstep(1.6, 0.0, abs(d - linia)) * (.55 + .45*sin(d*6.0 - uT*2.2 + sin(ang*23.0)*2.0));
+      float drugi = smoothstep(.6, 0.0, abs(d - linia - 1.8 - .4*sin(uT*.6 + ang*3.0))) * .35;
+      float piana = clamp(pas + drugi, 0.0, 1.0);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.96, .98, .97), piana * .85);
+      diffuseColor.a = max(diffuseColor.a, piana * .9);`);
+};
+const woda = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600, 260, 260), wodaMat);
+woda.rotation.x = -Math.PI / 2; woda.position.y = .05; scene.add(woda);
+
+// =================== Ślady stóp (16.12) ===================
+// Ślady stóp: przy każdym kroku ciemniejszy owal w piasku, na zmianę lewa i prawa stopa; bledną po ok. 40 s, najwyżej 70 naraz.
+const slady = [], sladGeo = new THREE.CircleGeometry(.5, 16); sladGeo.rotateX(-Math.PI / 2);
+{ const p = sladGeo.attributes.position; for (let i = 0; i < p.count; i++) if (p.getZ(i) > 0) p.setX(i, p.getX(i) * .72); }   // pięta węższa niż przód stopy
+let stopa = 1;
+function dodajSlad() {
+  const bok = .14 * (stopa = -stopa), x = gracz.x + Math.cos(gracz.yaw) * bok, z = gracz.z - Math.sin(gracz.yaw) * bok, y = wysokosc(x, z);
+  if (y < .12) return;                                                         // w płytkiej wodzie śladów nie widać
+  const mat = new THREE.MeshStandardMaterial({color: 0x3b2a1a, roughness: 1, transparent: true, opacity: .3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2});   // cieniowany jak piasek, więc w cieniu też ciemniejszy
+  const m = new THREE.Mesh(sladGeo, mat); m.receiveShadow = true; m.scale.set(.2, 1, .52); m.position.set(x, y + .015, z); m.rotation.y = gracz.yaw; scene.add(m);
+  slady.push({m, t: performance.now() / 1000});
+  if (slady.length > 70) { const s0 = slady.shift(); scene.remove(s0.m); s0.m.material.dispose(); }
+}
+function sladyKlatka() {
+  const t = performance.now() / 1000;
+  for (let i = slady.length - 1; i >= 0; i--) { const s0 = slady[i], w = (t - s0.t) / 40; if (w >= 1) { scene.remove(s0.m); s0.m.material.dispose(); slady.splice(i, 1); } else s0.m.material.opacity = .3 * (1 - w * w); }
+}
+
+// =================== Palmy: modele Nobiax i Julius (CC0, OpenGameArt), zob. assets/wyspa/palmy/LICENCJA.txt ===================
+// Miejsca liczone od razu (wokół nich sadzi się rośliny), modele dochodzą po wczytaniu (wczytajPalmy niżej).
+const palmy = [], PALMY_MODELE = ['01_prosta', '02_wygieta', '03_podwojna', '04_podwojna_wygieta', '05_potrojna', '06_v2', '07_lowpoly'];
+function dodajPalme(x, z, h, kat, faza, wariant) {
+  const grupa = new THREE.Group(); grupa.position.set(x, wysokosc(x, z) - .1, z); grupa.rotation.y = kat; scene.add(grupa);
+  const korona = new THREE.Group(); grupa.add(korona);
+  palmy.push({grupa, korona, faza, h, wariant, liscie: []});
+}
+{
+  let s = 11; const los = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  // Omijamy kopce, start, miejsca odkładania (PLAZA), skrzynię z ekranu tytułowego (-7, 26) i szczątki (-26,5, -8,5).
+  const zajete = [...ZNALEZISKA.map(f => [f.x, f.z, 3.5]), [START.x, START.z, 4], ...PLAZA.map(([x, z]) => [x, z, 2.5]), [-7, 26, 4], [-26.5, -8.5, 5], [13, 13, 5.5]];   // ostatnie: obóz z ogniskiem (OBOZ niżej)
+  const wolne = (x, z) => !zajete.some(([zx, zz, r]) => Math.hypot(zx - x, zz - z) < r) && !palmy.some(p => Math.hypot(p.grupa.position.x - x, p.grupa.position.z - z) < 3.2);
+  const posadzPalme = (x, z) => dodajPalme(x, z, 5 + los() ** 1.4 * 5.5, los() * Math.PI * 2, los() * 6, Math.floor(los() * PALMY_MODELE.length));   // wysokość 5-10,5 m
+  for (let i = 0; i < 40 && palmy.length < 26; i++) {
+    const a = los() * Math.PI * 2, d = R_WYSPY * (.18 + .62 * Math.sqrt(los())), x = Math.cos(a) * d, z = Math.sin(a) * d;
+    if (wolne(x, z)) posadzPalme(x, z);
+  }
+  for (let i = 0, n = 0; i < 60 && n < 10; i++) {                  // środek wyspy: dodatkowe palmy, żeby nie było pusto
+    const a = los() * Math.PI * 2, d = R_WYSPY * .38 * Math.sqrt(los()), x = Math.cos(a) * d, z = Math.sin(a) * d;
+    if (wolne(x, z)) { posadzPalme(x, z); n++; }
+  }
+}
+
+// =================== Znaleziska i kopce piasku ===================
+const gltf = new THREE.GLTFLoader();
+const wczytajGLTF = url => new Promise((ok, err) => gltf.load(url, g => ok(g.scene), null, err));
+// Środek bryły w punkcie (0, 0, 0) grupy: obracanie w dłoni kręci wazą wokół jej środka, nie wokół podstawy.
+const plaski = f => f.typ === 'obraz' || f.typ === 'stanczyk';   // obrazy w ramach: trzymane dalej, bez kręcenia się, na plaży oparte pionowo
+function wysrodkuj(grupa, dziecko) { grupa.updateMatrixWorld(true); const c = new THREE.Box3().setFromObject(dziecko).getCenter(new THREE.Vector3()); dziecko.position.sub(c.divideScalar(grupa.scale.x)); }
+function dopasuj(obj, rozmiar) { const b = new THREE.Box3().setFromObject(obj), s = b.getSize(new THREE.Vector3()); obj.scale.multiplyScalar(rozmiar / Math.max(s.x, s.y, s.z)); }
+
+async function zbudujModel(f) {
+  let m;
+  try {
+    if (f.typ === 'obraz') {
+      m = await wczytajGLTF(A + 'fancy_picture_frame_02/fancy_picture_frame_02_1k.gltf');
+      const t = tl.load(A + 'obrazy/dziewiata_fala.jpg');
+      t.encoding = THREE.sRGBEncoding; t.flipY = false; t.anisotropy = 8;
+      t.wrapS = THREE.ClampToEdgeWrapping; t.repeat.set(.52, 1); t.offset.set(.22, 0);   // płótno jest pionowe: środek obrazu
+      m.traverse(o => { if (o.isMesh && o.material.name.includes('canvas')) { o.material = o.material.clone(); o.material.map = t; o.material.needsUpdate = true; } });
+      dopasuj(m, 1.5);
+    } else if (f.typ === 'waza') { const g = await wczytajGLTF(A + 'waza.glb'); m = new THREE.Group(); m.add(g); dopasuj(m, .7); wysrodkuj(m, g); }
+    // Model Stańczyka ma obraz zwrócony w bok: obracamy go przodem do gracza.
+    else if (f.typ === 'stanczyk') { const g = await wczytajGLTF(A + 'stanczyk.glb'); g.rotation.y = Math.PI / 2; m = new THREE.Group(); m.add(g); dopasuj(m, 1.5); wysrodkuj(m, g); }
+    else if (f.typ === 'godlo') { const g = await wczytajGLTF(A + 'godlo.glb'); g.rotation.y = -Math.PI / 2; m = new THREE.Group(); m.add(g); dopasuj(m, 1); }   // skan ma przód w +x: obracamy przodem do gracza
+  } catch (e) {
+    console.warn('Brak modelu, zastępczy sześcian:', f.typ, e);
+    m = new THREE.Mesh(new THREE.BoxGeometry(.8, .5, .6), new THREE.MeshStandardMaterial({color: 0xb08040}));
+  }
+  dbg('zasoby', 'model gotowy:', f.typ);
+  m.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+  const opak = new THREE.Group(); opak.add(m);
+  const b = new THREE.Box3().setFromObject(m), c = b.getCenter(new THREE.Vector3()); m.position.sub(c);   // środek w (0,0,0)
+  return opak;
+}
+
+const KOPIEC_S = 3.4, KOPIEC_N = 70;
+const piasekKopca = piasek(1.2);
+function zbudujKopiec(f) {
+  const g = new THREE.PlaneGeometry(KOPIEC_S, KOPIEC_S, KOPIEC_N, KOPIEC_N); g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position, start = new Float32Array(p.count), dno = new Float32Array(p.count), wal = new Float32Array(p.count), kol = [];
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) + f.x, z = p.getZ(i) + f.z, d2 = ((x - f.x) ** 2 + (z - f.z) ** 2) / (PROMIEN_DOLU * .62) ** 2;
+    const garb = .22 * Math.exp(-d2 * .9) * smooth(1.7, .9, Math.sqrt((x - f.x) ** 2 + (z - f.z) ** 2));
+    start[i] = wysokoscBazowa(x, z) + garb + .005; dno[i] = wysokosc(x, z) + .02; p.setY(i, start[i]);
+    const r = Math.sqrt((x - f.x) ** 2 + (z - f.z) ** 2);
+    wal[i] = .16 * Math.exp(-(((r - 1.3) / .22) ** 2));            // tu ląduje wykopany piasek
+    const jasn = 1 + .12 * Math.exp(-d2);                          // środek dołu odrobinę jaśniejszy, żeby nie robiła się czarna plama
+    kol.push(jasn, .97 * jasn, .93 * jasn);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(kol, 3));
+  g.computeVertexNormals();
+  const mesh = new THREE.Mesh(g, piasekKopca); mesh.position.set(f.x, 0, f.z); mesh.receiveShadow = true; scene.add(mesh);
+  return {mesh, start, dno, wal};
+}
+function wysKopca(k, f, x, z) {
+  const j = Math.round((x - f.x + KOPIEC_S / 2) / KOPIEC_S * KOPIEC_N), i = Math.round((z - f.z + KOPIEC_S / 2) / KOPIEC_S * KOPIEC_N);
+  if (i < 0 || j < 0 || i > KOPIEC_N || j > KOPIEC_N) return -99;
+  return k.mesh.geometry.attributes.position.getY(i * (KOPIEC_N + 1) + j);
+}
+function zakopPozycja(f) {
+  const o = f.obiekt, y0 = wysokoscBazowa(f.x, f.z);
+  o.position.set(f.x, y0, f.z); o.rotation.set(0, 0, 0); o.scale.setScalar(1);
+  if (plaski(f)) { o.rotation.set(-1.22, .5, 0); o.position.y = y0 - .15; }      // leży prawie płasko, górny róg wystaje
+  else if (f.typ === 'waza') { o.rotation.set(0, .7, 1.4); o.position.y = y0 - .1; }   // leży na boku, wystaje ucho
+  else if (f.typ === 'godlo') { o.rotation.set(-1.35, -.6, .1); o.position.y = y0 - .12; }   // leży twarzą do nieba, skrzydło wystaje z piasku
+  o.updateMatrixWorld(true);
+}
+function probkiPowierzchni(f) {
+  // Punkty na wierzchu przedmiotu (raycast z góry): postęp = ile z nich już nie jest pod piaskiem.
+  const rc = new THREE.Raycaster(), wyn = [], b = new THREE.Box3().setFromObject(f.obiekt);
+  for (let a = 0; a < 10; a++) for (let c = 0; c < 10; c++) {
+    const x = b.min.x + (a + .5) / 10 * (b.max.x - b.min.x), z = b.min.z + (c + .5) / 10 * (b.max.z - b.min.z);
+    rc.set(new THREE.Vector3(x, 10, z), new THREE.Vector3(0, -1, 0));
+    const h = rc.intersectObject(f.obiekt, true)[0]; if (h) wyn.push([x, h.point.y, z]);
+  }
+  return wyn;
+}
+// Kolizje pni: wierzchołki modelu na wysokości gracza (0,2-1,9 m nad piaskiem) grupowane w kratki 0,5 m,
+// każda kratka to okrąg w miejscu pnia. Działa też dla palm wygiętych i podwójnych (pień na tej wysokości jest gdzie indziej niż podstawa).
+const kolizje = [], PROMIEN_GRACZA = .3;
+// Kolizje przeszkód (kamienie, kłody, beczki): okręgi z wierzchołków 12 cm - 1,9 m nad gruntem, z zapamiętaną wysokością,
+// żeby dało się przez niską przeszkodę przeskoczyć. Krzaki i kamyki bez kolizji.
+function dodajKolizje(obj) {
+  obj.updateWorldMatrix(true, true); const kratki = new Map(), v = new THREE.Vector3();
+  obj.traverse(o => {
+    if (!o.isMesh) return; const pos = o.geometry.attributes.position, krok = Math.max(1, Math.floor(pos.count / 4000));
+    for (let i = 0; i < pos.count; i += krok) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); const nad = v.y - wysokoscBazowa(v.x, v.z); if (nad < .12 || nad > 1.9) continue;
+      const k = Math.floor(v.x / .5) + ',' + Math.floor(v.z / .5); if (!kratki.has(k)) kratki.set(k, []); kratki.get(k).push([v.x, v.z, v.y]);
+    }
+  });
+  for (const pkt of kratki.values()) {
+    const x = pkt.reduce((a, q) => a + q[0], 0) / pkt.length, z = pkt.reduce((a, q) => a + q[1], 0) / pkt.length;
+    const r = Math.max(.12, ...pkt.map(q => Math.hypot(q[0] - x, q[1] - z)));
+    kolizje.push({x, z, r: r + PROMIEN_GRACZA, gora: Math.max(...pkt.map(q => q[2]))});
+  }
+}
+function dodajKolizjePnia(obj, y0) {
+  obj.updateWorldMatrix(true, true); const kratki = new Map(), v = new THREE.Vector3();
+  obj.traverse(o => {
+    if (!o.isMesh) return; const pos = o.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); if (v.y < y0 + .2 || v.y > y0 + 1.9) continue;
+      const k = Math.floor(v.x / .5) + ',' + Math.floor(v.z / .5); if (!kratki.has(k)) kratki.set(k, []); kratki.get(k).push([v.x, v.z]);
+    }
+  });
+  for (const pkt of kratki.values()) {
+    const x = pkt.reduce((a, q) => a + q[0], 0) / pkt.length, z = pkt.reduce((a, q) => a + q[1], 0) / pkt.length;
+    const r = Math.max(.12, ...pkt.map(q => Math.hypot(q[0] - x, q[1] - z)));
+    kolizje.push({x, z, r: r + PROMIEN_GRACZA});
+  }
+}
+// Liście mają kanał alfa: alphaTest zamiast półprzezroczystości, inaczej woda i niebo prześwitują przez palmy.
+Promise.all(PALMY_MODELE.map(n => wczytajGLTF(A + 'palmy/' + n + '.glb').catch(e => { dbg('zasoby', 'brak palmy', n, e); return null; }))).then(modele => {
+  for (const m of modele) if (m) m.traverse(o => {
+    if (!o.isMesh) return; o.castShadow = o.receiveShadow = true;
+    const mt = o.material; mt.transparent = false; mt.depthWrite = true; mt.alphaTest = .5; mt.side = THREE.DoubleSide; mt.needsUpdate = true;
+  });
+  const sa = modele.filter(Boolean); if (!sa.length) return;
+  for (const p of palmy) { const k = (modele[p.wariant] || sa[0]).clone(true); k.scale.setScalar(p.h / 6); p.korona.add(k); dodajKolizjePnia(k, p.grupa.position.y); }
+  dbg('zasoby', 'palmy z modeli:', palmy.length, 'kolizji pni:', kolizje.length);
+});
+// =================== Otoczenie: statek, pomost, szczątki, rośliny (Poly Haven, CC0, odchudzone w Blenderze) ===================
+const O = A + 'otoczenie/';
+const STATEK = {x: -48, z: -62, kat: 0, glebokosc: 2.6};      // na kotwicy, widać go już ze startu (po lewej, na wprost słońca)
+STATEK.kat = Math.atan2(-STATEK.x, -STATEK.z) + Math.PI / 2;  // burtą do wyspy
+let statek = null;
+// Kąt od środka wyspy: pomost wychodzi w morze w stronę statku, szczątki leżą na brzegu przy skrzyni.
+const KAT_POMOSTU = Math.atan2(STATEK.z, STATEK.x) + .28;
+const ROZBITEK = {x: -26.5, z: -8.5};
+function wariantyModelu(m) {                                    // paczki roślin mają kilka wariantów obok siebie: każdy osobno
+  return m.children.map(c => {
+    const w = c.clone(true); w.position.set(0, 0, 0);
+    const b = new THREE.Box3().setFromObject(w), s = b.getCenter(new THREE.Vector3());
+    w.position.set(-s.x, -b.min.y, -s.z);
+    const g = new THREE.Group(); g.add(w); return g;
+  });
+}
+const cienie = (m, rzuca = true) => { m.traverse(o => { if (o.isMesh) { o.castShadow = rzuca; o.receiveShadow = true; } }); return m; };
+function poloz(m, x, z, {zanurz = 0, obrot = 0, skala = 1, pochyl = [0, 0]} = {}) {
+  m.position.set(x, wysokosc(x, z) - zanurz, z); m.rotation.set(pochyl[0], obrot, pochyl[1]); m.scale.multiplyScalar(skala);
+  scene.add(m); return m;
+}
+// Wysokość pokładu pomostu w układzie modelu: promienie z góry w kilku miejscach wzdłuż, mediana trafień.
+function wysokoscPokladu(m) {
+  const b = new THREE.Box3().setFromObject(m), rc = new THREE.Raycaster(), y = [];
+  for (let i = 0; i < 9; i++) {
+    const z = b.min.z + (.2 + i * .075) * (b.max.z - b.min.z);
+    rc.set(new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y + 1, z), new THREE.Vector3(0, -1, 0));
+    const h = rc.intersectObject(m, true)[0]; if (h) y.push(h.point.y);
+  }
+  y.sort((a, b) => a - b); return y.length ? y[y.length >> 1] : b.min.y + 1.2;
+}
+async function zbudujOtoczenie() {
+  const wczytaj = n => wczytajGLTF(O + n + '.glb').catch(e => { console.warn('Brak modelu otoczenia:', n, e); return null; });
+  const [st, pom, arm, bec, skr, lat, par, ant, kal, pach] = await Promise.all(
+    ['ship_pinnace', 'modular_wooden_pier', 'cannon_01', 'wooden_barrels_01', 'wooden_crate_01', 'wooden_lantern_01',
+     'fern_02', 'anthurium_botany_01', 'calathea_orbifolia_01', 'pachira_aquatica_01'].map(wczytaj));
+  if (st) {
+    const b = new THREE.Box3().setFromObject(st);
+    statek = new THREE.Group(); st.position.y = -b.min.y - STATEK.glebokosc; statek.add(cienie(st, false));
+    statek.position.set(STATEK.x, 0, STATEK.z); statek.rotation.y = STATEK.kat; scene.add(statek);
+  }
+  let poklad = null;
+  if (pom) {
+    const yP = wysokoscPokladu(pom), b = new THREE.Box3().setFromObject(pom);
+    const d0 = R_WYSPY * .86, kx = Math.cos(KAT_POMOSTU), kz = Math.sin(KAT_POMOSTU);
+    const g = new THREE.Group(); g.add(cienie(pom)); pom.position.set(-(b.min.x + b.max.x) / 2, .8 - yP, -b.min.z);
+    g.position.set(kx * d0, 0, kz * d0); g.rotation.y = Math.atan2(kx, kz); scene.add(g);   // lokalne +z w morze
+    poklad = {g, y: .8};
+  }
+  if (lat && poklad) { const l = cienie(lat); l.position.set(.9, poklad.y, 1.2); poklad.g.add(l); }
+  const R = ROZBITEK;
+  if (arm) { dopasuj(arm, 2.4); poloz(cienie(arm), R.x, R.z, {zanurz: .35, obrot: .9, pochyl: [.08, -.12]}); dodajKolizje(arm); }
+  if (bec) { poloz(cienie(bec), R.x + 2.6, R.z + 2.2, {zanurz: .05, obrot: -.6}); dodajKolizje(bec); }
+  if (skr) { poloz(cienie(skr), R.x - .6, R.z - 2.8, {zanurz: .12, obrot: .4, pochyl: [0, .18], skala: 1.2}); dodajKolizje(skr); }
+  // Rośliny: kępy u stóp palm i rozsiane po środku wyspy. Omijają kopce, start, skrzynię z tytułu i szczątki.
+  const rosliny = [[par, 1.1, 1.7], [ant, 1.6, 2.4], [kal, 1.5, 2.2], [pach, .9, 1.4]].filter(r => r[0]).map(([m, a, b]) => ({w: wariantyModelu(m), a, b}));
+  if (!rosliny.length) return;
+  let s = 1 + Math.floor(Math.random() * 2e9); const los = () => (s = (s * 16807) % 2147483647) / 2147483647;   // co uruchomienie inny układ
+  const wolne = (x, z) => !ZNALEZISKA.some(f => Math.hypot(f.x - x, f.z - z) < 3.2) && Math.hypot(x - START.x, z - START.z) > 3
+    && !PLAZA.some(([px, pz]) => Math.hypot(px - x, pz - z) < 1.6)
+    && Math.hypot(x - BOH.x, z - BOH.z) > 3.5 && Math.hypot(x - R.x, z - R.z) > 4.5 && wysokosc(x, z) > .5 && !wKadrzeMenu(x, z);
+  const posadz = (x, z, tylkoNiskie) => {
+    if (!wolne(x, z)) return;
+    const r = rosliny[Math.floor(los() * (tylkoNiskie ? Math.min(3, rosliny.length) : rosliny.length))];
+    const w = r.w[Math.floor(los() * r.w.length)].clone(true);
+    poloz(cienie(w, false), x, z, {zanurz: .03, obrot: los() * 6.28, skala: (r.a + los() * (r.b - r.a)) * (.65 + los() * .7), pochyl: [(los() - .5) * .24, (los() - .5) * .24]});
+  };
+  for (const p of palmy) for (let i = 0, n = Math.floor(los() * 6); i < n; i++) { const a = los() * 6.28, d = .8 + los() * 2; posadz(p.grupa.position.x + Math.cos(a) * d, p.grupa.position.z + Math.sin(a) * d, true); }
+  for (let k = 0; k < 14; k++) {                                   // kępy: 2-7 roślin wokół losowego punktu
+    const a = los() * 6.28, d = R_WYSPY * (.12 + .72 * Math.sqrt(los())), cx = Math.cos(a) * d, cz = Math.sin(a) * d;
+    for (let i = 0, n = 2 + Math.floor(los() * 6); i < n; i++) { const b = los() * 6.28, r = .4 + los() * 2.2; posadz(cx + Math.cos(b) * r, cz + Math.sin(b) * r, false); }
+  }
+  for (let i = 0; i < 30; i++) { const a = los() * 6.28, d = R_WYSPY * (.08 + .8 * Math.sqrt(los())); posadz(Math.cos(a) * d, Math.sin(a) * d, false); }   // pojedyncze
+  dbg('zasoby', 'otoczenie gotowe, obiektów w scenie:', scene.children.length);
+}
+const otoczenieGotowe = zbudujOtoczenie().catch(e => console.warn('Otoczenie niewczytane:', e));
+// =================== Dodatki (16.12): skały, kamienie, obóz rozbitka, drewno, drugi statek. Poly Haven, CC0 ===================
+const OBOZ = {x: 13, z: 13};
+let statek2 = null;
+function brzeg(kat) {                                              // odległość od środka, gdzie piasek schodzi do wody
+  for (let d = R_WYSPY * .6; d < R_WYSPY * 1.4; d += .25) if (wysokosc(Math.cos(kat) * d, Math.sin(kat) * d) < .25) return d;
+  return R_WYSPY;
+}
+async function zbudujDodatki() {
+  const wczytaj = n => wczytajGLTF(O + n + '.glb').catch(e => { console.warn('Brak modelu:', n, e); return null; });
+  // Numery 7 (ognisko), 9 (siekiera), 10 (łopata), 13 (trawa) i 14 (szczaw) usunięte na prośbę Stevena; pozostałe numery bez zmian.
+  const N = ['coast_rocks_01', 'coast_rocks_05', 'sand_rocks_small_01', 'rock_07', 'rock_09', 'namaqualand_stones_01', 'wooden_bucket_01',
+    'dead_tree_trunk', 'dry_branches_medium_01', 'dutch_ship_medium'];
+  const [rafa, skala, piaskowe, kam7, kam9, kamyki, wiadro, pien, galezie, holender] = await Promise.all(N.map(wczytaj));
+  let s = 1 + Math.floor(Math.random() * 2e9); const los = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const zajete = [...ZNALEZISKA.map(f => [f.x, f.z, 3]), [START.x, START.z, 3], ...PLAZA.map(([x, z]) => [x, z, 1.6]), [BOH.x, BOH.z, 3.5], [ROZBITEK.x, ROZBITEK.z, 4.5], [OBOZ.x, OBOZ.z, 4]];
+  const wolne = (x, z, r = 0) => !zajete.some(([zx, zz, zr]) => Math.hypot(zx - x, zz - z) < zr + r) && !palmy.some(p => Math.hypot(p.grupa.position.x - x, p.grupa.position.z - z) < 1 + r);
+  const klon = m => cienie(m.clone(true));
+  // 1. Rafa skalna daleko w morzu (kawał wybrzeża 60 m, zmniejszony).
+  if (rafa) { const r = klon(rafa); dopasuj(r, 34); poloz(r, 58, 30, {zanurz: 1.2, obrot: 2.2}); }
+  // 2. Duże skały na linii brzegu.
+  if (skala) for (let i = 0; i < 7; i++) {
+    const a = los() * 6.28, d = brzeg(a) - .5 - los() * 1.5, x = Math.cos(a) * d, z = Math.sin(a) * d; if (!wolne(x, z, 2.5)) continue;
+    const r = klon(skala); r.scale.setScalar(.7 + los() * .9); poloz(r, x, z, {zanurz: .35, obrot: los() * 6.28}); dodajKolizje(r);
+  }
+  // 3. Płaskie skałki wystające z piasku.
+  if (piaskowe) for (let i = 0; i < 6; i++) {
+    const a = los() * 6.28, d = R_WYSPY * (.35 + los() * .45), x = Math.cos(a) * d, z = Math.sin(a) * d; if (!wolne(x, z, 2.5)) continue;
+    const r = klon(piaskowe); r.scale.setScalar(.5 + los() * .5); poloz(r, x, z, {zanurz: .15, obrot: los() * 6.28}); dodajKolizje(r);
+  }
+  // 4-5. Pojedyncze kamienie (modele mają 10-30 cm, powiększamy do 0,3-1,2 m).
+  for (const [nr, m, n, a, b] of [[4, kam7, 14, .5, 1.2], [5, kam9, 12, .3, .8]]) if (m) for (let i = 0; i < n; i++) {
+    const k = los() * 6.28, d = R_WYSPY * (.1 + .8 * Math.sqrt(los())), x = Math.cos(k) * d, z = Math.sin(k) * d; if (!wolne(x, z, .5)) continue;
+    const r = klon(m); dopasuj(r, a + los() * (b - a)); poloz(r, x, z, {zanurz: .05, obrot: los() * 6.28, pochyl: [(los() - .5) * .4, (los() - .5) * .4]}); dodajKolizje(r);
+  }
+  // 6. Kamyki: pięć wariantów, rozsypane garściami.
+  if (kamyki) { const w = wariantyModelu(kamyki); for (let k = 0; k < 10; k++) {
+    const a = los() * 6.28, d = R_WYSPY * (.1 + .78 * Math.sqrt(los())), cx = Math.cos(a) * d, cz = Math.sin(a) * d;
+    for (let i = 0, n = 3 + Math.floor(los() * 5); i < n; i++) {
+      const x = cx + (los() - .5) * 1.6, z = cz + (los() - .5) * 1.6; if (!wolne(x, z)) continue;
+      const r = cienie(w[Math.floor(los() * w.length)].clone(true), false); r.scale.setScalar(2 + los() * 2.5); poloz(r, x, z, {zanurz: .02, obrot: los() * 6.28});
+    }
+  } }
+  // 8, 11, 12. Obóz rozbitka: kłoda do siedzenia, wiadro, chrust.
+  const ox = OBOZ.x, oz = OBOZ.z;
+  if (wiadro) { const r = klon(wiadro); poloz(r, ox + 1.4, oz - .7, {zanurz: .02, obrot: 1.1}); dodajKolizje(r); }
+  if (pien) { const r = klon(pien); poloz(r, ox - .3, oz + 1.9, {zanurz: .1, obrot: .25}); dodajKolizje(r);
+    const r2 = klon(pien); r2.scale.setScalar(1.3); const a = .6, d = brzeg(a) - 2.5; poloz(r2, Math.cos(a) * d, Math.sin(a) * d, {zanurz: .12, obrot: 1.9}); dodajKolizje(r2); }   // drugi pień wyrzucony na plażę
+  if (galezie) { const w = wariantyModelu(galezie); for (let i = 0; i < 3; i++) { const r = cienie(w[i % w.length].clone(true)); poloz(r, ox - 1.6 + i * .25, oz - 1.1 + i * .15, {zanurz: .02, obrot: los() * 6.28, skala: 1.2}); } }
+  // 15. Drugi statek daleko na horyzoncie, powoli dryfuje.
+  if (holender) { statek2 = new THREE.Group(); const h = cienie(holender, false), b = new THREE.Box3().setFromObject(h); h.position.y = -b.min.y - 2.2; statek2.add(h);
+    statek2.position.set(170, 0, -250); statek2.rotation.y = .9; scene.add(statek2); }
+  dbg('zasoby', 'dodatki gotowe');
+}
+const dodatkiGotowe = zbudujDodatki().catch(e => console.warn('Dodatki niewczytane:', e));
+
+
+const gotowe = Promise.all(ZNALEZISKA.map(async f => {
+  f.obiekt = await zbudujModel(f); scene.add(f.obiekt); zakopPozycja(f);
+  f.kopiec = zbudujKopiec(f); f.probki = probkiPowierzchni(f);
+  f.blysk = new THREE.Sprite(new THREE.SpriteMaterial({map: blyskTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending}));
+  f.blysk.position.set(f.x, wysokoscBazowa(f.x, f.z) + .5, f.z); f.blysk.scale.setScalar(.6); scene.add(f.blysk);
+  f.stan = 'zakopany'; f.postep = 0;
+}));
+function blyskTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,250,220,1)'); gr.addColorStop(.25, 'rgba(255,230,150,.5)'); gr.addColorStop(1, 'rgba(255,220,120,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+}
+function resetZnalezisk() {
+  for (const f of ZNALEZISKA) {
+    if (!f.obiekt) continue;
+    scene.attach(f.obiekt); zakopPozycja(f);
+    const p = f.kopiec.mesh.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, f.kopiec.start[i]);
+    p.needsUpdate = true; f.kopiec.mesh.geometry.computeVertexNormals();
+    f.stan = 'zakopany'; f.postep = 0; f.odkryty = false; f.ponownie = false; f.blysk.visible = true;
+  }
+}
+
+// =================== Piasek w powietrzu (prosta fizyka cząstek) ===================
+const MAX_Z = 600;
+const ziarna = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.022, 0), new THREE.MeshStandardMaterial({color: 0xe3cfa2, roughness: 1}), MAX_Z);
+ziarna.instanceMatrix.setUsage(THREE.DynamicDrawUsage); ziarna.frustumCulled = false; scene.add(ziarna);
+const cz = Array.from({length: MAX_Z}, () => ({p: new THREE.Vector3(), v: new THREE.Vector3(), zycie: 0, s: 1}));
+let czI = 0; const dummy = new THREE.Object3D();
+function sypnij(pkt, ile, kier) {
+  for (let n = 0; n < ile; n++) {
+    const c = cz[czI = (czI + 1) % MAX_Z], a = Math.random() * Math.PI * 2;
+    c.p.copy(pkt); c.v.set(Math.cos(a) * (.6 + Math.random()) + kier.x * 1.2, 1.6 + Math.random() * 1.8, Math.sin(a) * (.6 + Math.random()) + kier.z * 1.2);
+    c.zycie = 2.2; c.s = .6 + Math.random() * 1.2;
+  }
+}
+function czastki(dt) {
+  for (let i = 0; i < MAX_Z; i++) {
+    const c = cz[i];
+    if (c.zycie > 0) {
+      c.zycie -= dt;
+      const ziemia = wysokosc(c.p.x, c.p.z);
+      if (c.p.y > ziemia + .01) { c.v.y -= 9.8 * dt; c.v.multiplyScalar(.995); c.p.addScaledVector(c.v, dt); }
+      else { c.p.y = ziemia + .01; c.v.set(0, 0, 0); }
+    }
+    dummy.position.copy(c.p); dummy.scale.setScalar(c.zycie > 0 ? c.s * Math.min(1, c.zycie / .6) : 0); dummy.updateMatrix();
+    ziarna.setMatrixAt(i, dummy.matrix);
+  }
+  ziarna.instanceMatrix.needsUpdate = true;
+}
+
+// =================== Dźwięk (generowany w przeglądarce; do wymiany na nagrania CC0, zob. BACKLOG) ===================
+let audio = null, dzwiekWl = true;
+// Głośność ogólna z suwaka w menu (0-1), mnoży wszystko: tło, efekty, interfejs i muzykę. Domyślnie na maksa, pamiętana w przeglądarce.
+let czulosc = (() => { try { const v = parseFloat(localStorage.getItem('wyspa-czulosc')); return isNaN(v) ? 1 : Math.max(.2, Math.min(2.5, v)); } catch (e) { return 1; } })();
+let glosOg = (() => { try { const v = parseFloat(localStorage.getItem('wyspa-glosnosc')); return isNaN(v) ? 1 : Math.max(0, Math.min(1, v)); } catch (e) { return 1; } })();
+const mnoznik = () => dzwiekWl ? glosOg : 0;
+function szum(ac, sek, brazowy) {
+  const len = ac.sampleRate * sek, buf = ac.createBuffer(2, len, ac.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch); let l = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; if (brazowy) { l = (l + .02 * w) / 1.02; d[i] = l * 3.5; } else d[i] = w * .5; } }
+  return buf;
+}
+function startDzwiek() {
+  dbg('audio', audio ? 'wznowienie' : 'start Web Audio');
+  try {
+    if (!audio) {
+      const ac = new (window.AudioContext || window.webkitAudioContext)(), master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
+      // Tło: 3-minutowa pętla „Tropical Island Ambience” (od 2:02:00). Gdy jej brak, fale CC0 przez filtr 2500 Hz.
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2500;
+      const faleG = ac.createGain(); faleG.gain.value = 0;
+      lp.connect(faleG).connect(master);
+      const tlo = (plik, wezel) => fetch(A + 'dzwieki/' + plik).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); })
+        .then(b => ac.decodeAudioData(b)).then(buf => { const z = ac.createBufferSource(); z.buffer = buf; z.loop = true; z.connect(wezel); z.start(); });
+      tlo('tlo_wyspa.ogg', faleG).catch(e => { dbg('audio', 'brak tla_wyspa, fale CC0', e); return tlo('tlo_fale.ogg', lp); })
+        .catch(e => dbg('audio', 'brak tła fal', e));
+      const wiatrG = ac.createGain(); wiatrG.gain.value = 0;
+      const kop = ac.createBiquadFilter(); kop.type = 'bandpass'; kop.frequency.value = 2400; kop.Q.value = 1.2;
+      const kopG = ac.createGain(); kopG.gain.value = 0; kop.connect(kopG).connect(master);
+      const kopSrc = ac.createBufferSource(); kopSrc.buffer = szum(ac, 2, false); kopSrc.loop = true; kopSrc.connect(kop); kopSrc.start();
+      const ui = ac.createGain(); ui.gain.value = 0; ui.connect(ac.destination);
+      audio = {ac, master, ui, faleG, lp, wiatrG, kopG, krokBuf: szum(ac, 2, false), nagrania: {}};
+      wczytajNagrania(ac);
+    }
+    audio.ac.resume(); glosnosc();
+  } catch (e) { console.warn('Dźwięk niedostępny', e); }
+}
+function glosnosc(szybko) { if (!audio) return; const g = audio.master.gain, t = audio.ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(.35 * mnoznik(), t + (szybko ? .08 : 2.5)); audio.ui.gain.setValueAtTime(.49 * mnoznik(), t); }   // .35 i .49 to pełna głośność (o 30% niżej niż 15.12)
+// Nagrania CC0 (zob. assets/wyspa/dzwieki/LICENCJA.txt): pojedyncze uderzenia fal i mewy.
+const NAGRANIA = {fala: ['fala_1', 'fala_2', 'fala_3', 'fala_4', 'fala_5', 'fala_6'], mewa: ['mewa_1', 'mewa_2', 'mewa_3', 'mewa_4', 'mewa_5']};
+function wczytajNagrania(ac) {
+  fetch(A + 'dzwieki/hover_menu.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => { audio.hover = buf; }).catch(e => dbg('audio', 'brak hover_menu', e));
+  fetch(A + 'dzwieki/click_menu.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => { audio.klik = buf; }).catch(e => dbg('audio', 'brak click_menu', e));
+  for (const [rodzaj, pliki] of Object.entries(NAGRANIA)) audio.nagrania[rodzaj] = [];
+  for (const [rodzaj, pliki] of Object.entries(NAGRANIA)) for (const n of pliki)
+    fetch(A + 'dzwieki/' + n + '.ogg').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b))
+      .then(buf => audio.nagrania[rodzaj].push(buf)).catch(e => dbg('audio', 'brak nagrania', n, e));
+}
+function zagrajNagranie(rodzaj, glos, pan, filtrHz) {
+  const lista = audio?.nagrania[rodzaj]; if (!lista?.length) return;
+  const ac = audio.ac, src = ac.createBufferSource(); src.buffer = lista[Math.floor(Math.random() * lista.length)];
+  src.playbackRate.value = .92 + Math.random() * .16;
+  const g = ac.createGain(); g.gain.value = glos; let wezel = src;
+  if (filtrHz) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filtrHz; wezel = wezel.connect(f); }
+  if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; wezel = wezel.connect(p); }
+  wezel.connect(g).connect(audio.master); src.start();
+}
+let poprzFala = 1, nastMewa = null;
+function dzwiekKlatka(czas, kopie) {
+  if (!audio) return;
+  if (nastMewa === null) nastMewa = czas + 10 + Math.random() * 15;   // pierwsza mewa dopiero po chwili od włączenia dźwięku, nie razem z pierwszym klawiszem
+  const t = audio.ac.currentTime, fala = .5 + .5 * Math.sin(czas * .78);              // fala co około 8 s
+  // Szczyt generowanej fali = uderzenie nagranej. Im bliżej brzegu, tym głośniej i jaśniej.
+  const blisko = tryb === 'gra' ? smooth(.45, .9, Math.hypot(gracz.x, gracz.z) / R_WYSPY) : .7;
+  if (poprzFala < .97 && fala >= .97) zagrajNagranie('fala', .25 + .45 * blisko, (Math.random() - .5) * .8, 1200 + 6000 * blisko);
+  poprzFala = fala;
+  if (czas > nastMewa) { nastMewa = czas + 12 + Math.random() * 25; zagrajNagranie('mewa', .12 + Math.random() * .14, (Math.random() - .5) * 1.6, 5000 + Math.random() * 6000); }
+  audio.faleG.gain.setTargetAtTime(.55 + .25 * fala ** 2, t, .6);             // tło lekko oddycha razem z falą
+  audio.lp.frequency.setTargetAtTime(1600 + 2400 * fala ** 2, t, .6);
+  audio.kopG.gain.setTargetAtTime(kopie ? .25 : 0, t, .04);
+}
+
+// Sygnał nowej podpowiedzi: dwa krótkie, miękkie tony w górę (własny, generowany).
+function dzwiekPomocy() {
+  if (!audio) return;
+  const ac = audio.ac, t = ac.currentTime;
+  [[740, 0], [1110, .07]].forEach(([hz, od]) => {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = hz;
+    g.gain.setValueAtTime(0, t + od); g.gain.linearRampToValueAtTime(.16, t + od + .008); g.gain.exponentialRampToValueAtTime(.001, t + od + .16);
+    o.connect(g).connect(audio.ui); o.start(t + od); o.stop(t + od + .2);
+  });
+}
+// Przesunięcie w menu: cichy, krótki stuk.
+function dzwiekKlik() {                                          // kliknięcie pozycji w menu: click_menu.mp3 od Stevena
+  if (!audio?.klik) return; const src = audio.ac.createBufferSource(), g = audio.ac.createGain(); src.buffer = audio.klik; g.gain.value = .8; src.connect(g).connect(audio.ui); src.start();
+}
+function dzwiekMenu() {
+  if (!audio) return;
+  if (audio.hover) { const src = audio.ac.createBufferSource(), g = audio.ac.createGain(); src.buffer = audio.hover; g.gain.value = .35; src.connect(g).connect(audio.ui); src.start(); return; }   // hover_menu.mp3 od Stevena
+  const ac = audio.ac, t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+  o.type = 'triangle'; o.frequency.setValueAtTime(1250, t); o.frequency.exponentialRampToValueAtTime(900, t + .06);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.07, t + .005); g.gain.exponentialRampToValueAtTime(.001, t + .08);
+  o.connect(g).connect(audio.ui); o.start(t); o.stop(t + .1);
+}
+// Cięcie kamery: szybki świst szumu w dół i głuche uderzenie pod spodem.
+function dzwiekCiecia() {
+  if (!audio) return;
+  const ac = audio.ac, t = ac.currentTime;
+  const src = ac.createBufferSource(); src.buffer = audio.krokBuf;
+  const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4;
+  f.frequency.setValueAtTime(3200, t); f.frequency.exponentialRampToValueAtTime(350, t + .3);
+  const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35, t + .03); g.gain.exponentialRampToValueAtTime(.001, t + .32);
+  src.connect(f).connect(g).connect(audio.ui); src.start(t, Math.random(), .4);
+  const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sine';
+  o.frequency.setValueAtTime(110, t + .02); o.frequency.exponentialRampToValueAtTime(45, t + .25);
+  og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(.45, t + .03); og.gain.exponentialRampToValueAtTime(.001, t + .3);
+  o.connect(og).connect(audio.ui); o.start(t); o.stop(t + .35);
+}
+
+// Krok po piasku: krótki szum w dwóch warstwach (głuche stąpnięcie + chrzęst ziaren).
+// Mokry piasek przy wodzie brzmi niżej i ciężej, suchy jaśniej. Lewa i prawa stopa lekko w stereo.
+let krokNr = 0;
+function ladowanie(v, mokry) {                                     // lądowanie po skoku: głośniejsze, niższe stąpnięcie obiema stopami
+  if (!audio) return; const sila = Math.min(1, v / 5.5);
+  krokPiasek(mokry, 1.6 * sila + .5); setTimeout(() => krokPiasek(mokry, .9 * sila + .3), 45);
+}
+function krokPiasek(mokry, glosnosc = 1) {
+  if (!audio) return;
+  const ac = audio.ac, t = ac.currentTime, los = () => .85 + Math.random() * .3;
+  const pan = ac.createStereoPanner ? ac.createStereoPanner() : null;
+  if (pan) { pan.pan.value = (krokNr++ % 2 ? .12 : -.12); pan.connect(audio.master); }
+  const wyj = pan || audio.master;
+  const warstwa = (typ, freq, q, glos, atak, zanik) => {
+    const src = ac.createBufferSource(); src.buffer = audio.krokBuf; src.playbackRate.value = los();
+    const f = ac.createBiquadFilter(); f.type = typ; f.frequency.value = freq * los(); f.Q.value = q;
+    const g = ac.createGain(); g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(glos * glosnosc * los(), t + atak); g.gain.exponentialRampToValueAtTime(.001, t + zanik);
+    src.connect(f).connect(g).connect(wyj); src.start(t, Math.random() * 1.5, zanik + .05);
+  };
+  warstwa('lowpass', mokry ? 220 : 320, .7, mokry ? .55 : .4, .012, .14);        // stąpnięcie
+  warstwa('bandpass', mokry ? 650 : 1500, mokry ? .8 : 1.1, mokry ? .12 : .22, .02, mokry ? .16 : .22); // chrzęst
+}
+
+// =================== Markery (tryb OFF: konsola + dziennik) ===================
+const lista = document.getElementById('lista'), dziennik = [];
+let started = null;
+function marker(code, name) {
+  sprawdz(started !== null || [2, 3, 4, 5].includes(code) || code === 1, `marker ${code} ${name} poza sesją`);
+  dbg('marker', code, name, 'tryb=' + tryb, 'etap=' + etap);
+  const teraz = performance.now() / 1000, rel = started !== null ? ((teraz - started) * SPEED).toFixed(1) : '';
+  dziennik.push({t: teraz.toFixed(3), rel, code, name});
+  console.log('MARKER', teraz.toFixed(3), 'OFF', code, name, rel ? `(t+${rel} s)` : '');
+  const r = document.createElement('div');
+  [rel ? `+${rel} s` : '–', String(code), name].forEach(v => { const s = document.createElement('span'); s.textContent = v; r.append(s); });
+  lista.append(r); lista.scrollTop = lista.scrollHeight;
+}
+
+// =================== Gracz: chodzenie i rozglądanie ===================
+const gracz = {x: START.x, z: START.z, yaw: START.yaw, pitch: 0};
+const skok = {h: 0, v: 0};                                       // skok spacją: wysokość stóp nad gruntem i prędkość pionowa
+const klawisze = new Set();
+let zablokowany = false;
+const $ = id => document.getElementById(id);
+renderer.domElement.addEventListener('click', () => { if (tryb === 'gra' && !renderer.xr.isPresenting && !zablokowany && !kartaOtwarta && !trzymany) renderer.domElement.requestPointerLock?.()?.catch?.(() => {}); });
+document.addEventListener('pointerlockchange', () => {
+  zablokowany = document.pointerLockElement === renderer.domElement; dbg('wejscie', 'kursor przechwycony:', zablokowany);
+  if (!zablokowany) otworzPauze();   // pierwsze ESC zabiera przeglądarka (zwalnia mysz), więc pauza otwiera się już wtedy
+});
+let przeciag = null;
+renderer.domElement.addEventListener('pointerdown', e => { if (e.button === 0) mysz = true; if (!zablokowany) przeciag = [e.clientX, e.clientY]; });
+addEventListener('pointerup', () => { mysz = false; przeciag = null; });
+addEventListener('mousemove', e => {
+  if (tryb !== 'gra') return;
+  if (trzymany && przeciag && e.buttons === 1 && animPodn >= 1) {
+    ogl.auto = false; ogl.y += (e.clientX - przeciag[0]) * .01; ogl.x = Math.max(-1.5, Math.min(1.5, ogl.x + (e.clientY - przeciag[1]) * .01));
+    przeciag = [e.clientX, e.clientY]; return;
+  }
+  if (zablokowany) { gracz.yaw -= e.movementX * .0022 * czulosc; gracz.pitch -= e.movementY * .0022 * czulosc; }
+  else if (przeciag && e.buttons === 2) { gracz.yaw -= (e.clientX - przeciag[0]) * .004 * czulosc; gracz.pitch -= (e.clientY - przeciag[1]) * .004 * czulosc; przeciag = [e.clientX, e.clientY]; }
+  gracz.pitch = Math.max(-1.35, Math.min(1.35, gracz.pitch));
+});
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+let mysz = false, shift = false;
+// Shift: lekki sprint. Prędkość i rytm kroków rosną płynnie (ok. 0,3 s), kamera buja się trochę mocniej.
+addEventListener('keydown', e => { if (e.key === 'Shift') shift = true; });
+addEventListener('keyup', e => { if (e.key === 'Shift') shift = false; });
+addEventListener('blur', () => { shift = false; });
+function ruch(dt) {
+  const f = (klawisze.has('w') ? 1 : 0) - (klawisze.has('s') ? 1 : 0), b = (klawisze.has('d') ? 1 : 0) - (klawisze.has('a') ? 1 : 0);
+  ruch.bieg = (ruch.bieg || 0) + ((shift && f > 0 ? 1 : 0) - (ruch.bieg || 0)) * Math.min(1, dt * 6);   // sprint tylko do przodu
+  const sp = 2.6 * (1 + .6 * ruch.bieg) * dt;
+  gracz.x += (-Math.sin(gracz.yaw) * f + Math.cos(gracz.yaw) * b) * sp;
+  gracz.z += (-Math.cos(gracz.yaw) * f - Math.sin(gracz.yaw) * b) * sp;
+  const d = Math.hypot(gracz.x, gracz.z), max = R_WYSPY * .93;
+  if (d > max) { gracz.x *= max / d; gracz.z *= max / d; }
+  const stopy = Math.max(wysokoscBazowa(gracz.x, gracz.z), .2) + skok.h;
+  for (const k of kolizje) {                                      // pnie i przeszkody: wypychamy gracza na brzeg okręgu
+    if (k.gora !== undefined && stopy > k.gora - .05) continue;     // nad niską przeszkodą przelatujemy w skoku
+    const dx = gracz.x - k.x, dz = gracz.z - k.z, dd = Math.hypot(dx, dz);
+    if (dd < k.r && dd > 1e-4) { gracz.x = k.x + dx / dd * k.r; gracz.z = k.z + dz / dd * k.r; }
+  }
+  for (const z of ZNALEZISKA) {                                   // nie wchodzimy do dołu, stoimy na brzegu
+    const dd = Math.hypot(gracz.x - z.x, gracz.z - z.z); if (dd < 1.1) { gracz.x = z.x + (gracz.x - z.x) / dd * 1.1; gracz.z = z.z + (gracz.z - z.z) / dd * 1.1; }
+  }
+  // Krok przy każdym przejściu fazy przez zero (co ok. 0,57 s, w sprincie ok. 0,39 s); wtedy kamera jest najniżej.
+  const idzie = !!(f || b);
+  ruch.faza = (ruch.faza || 0) + dt * (1000 / 180) * (1 + .45 * ruch.bieg); const faza = ruch.faza;
+  const kolysanie = idzie ? Math.abs(Math.sin(faza)) * (.03 + .018 * ruch.bieg) - .015 : 0;
+  const polKrok = Math.floor(faza / Math.PI);
+  if (idzie && !skok.h && ruch.polKrok !== undefined && polKrok !== ruch.polKrok) { krokPiasek(wysokoscBazowa(gracz.x, gracz.z) < .45); dodajSlad(); }
+  ruch.polKrok = idzie && !skok.h ? polKrok : undefined;
+  if (skok.h > 0 || skok.v > 0) {                                 // lot: grawitacja, przy lądowaniu głuchy stuk w piasek i dwa ślady
+    skok.v -= 13 * dt; skok.h += skok.v * dt;
+    if (skok.h <= 0) { const v = -skok.v; skok.h = skok.v = 0; ladowanie(v, wysokoscBazowa(gracz.x, gracz.z) < .45); dodajSlad(); dodajSlad(); }
+  }
+  camera.position.set(gracz.x, Math.max(wysokoscBazowa(gracz.x, gracz.z), .2) + OCZY + (skok.h ? 0 : kolysanie) + skok.h, gracz.z);
+  camera.rotation.set(gracz.pitch, gracz.yaw, 0);
+}
+
+// =================== Kopanie i podnoszenie ===================
+const rc = new THREE.Raycaster(), srodek = new THREE.Vector2(0, 0);
+let kopie = false;
+function celujKopiec() {
+  rc.setFromCamera(srodek, camera); rc.far = ZASIEG_KOPANIA;
+  const cele = ZNALEZISKA.filter(f => f.kopiec && f.stan !== 'podniesiony' && f.stan !== 'odlozony');
+  const traf = rc.intersectObjects(cele.flatMap(f => [f.kopiec.mesh, f.obiekt]), true)[0];
+  if (!traf) return null;
+  const f = cele.find(f => f.kopiec.mesh === traf.object || f.obiekt.getObjectById(traf.object.id));
+  return {f, pkt: traf.point, wPrzedmiot: traf.object !== f.kopiec.mesh};
+}
+// Odłożone znaleziska można wziąć jeszcze raz do ręki (F) i wrócić do wpisu w dzienniku.
+function celujOdlozony() {
+  rc.setFromCamera(srodek, camera); rc.far = ZASIEG_KOPANIA;
+  const cele = ZNALEZISKA.filter(f => f.stan === 'odlozony' && !odkladane.some(o => o.f === f));
+  const traf = rc.intersectObjects(cele.map(f => f.obiekt), true)[0];
+  return traf ? cele.find(f => f.obiekt.getObjectById(traf.object.id)) : null;
+}
+function kop(cel, dt) {
+  const {f, pkt} = cel, g = f.kopiec.mesh.geometry, p = g.attributes.position, R = .42;
+  let zmiana = 0;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) + f.x, z = p.getZ(i) + f.z, d2 = (x - pkt.x) ** 2 + (z - pkt.z) ** 2;
+    if (d2 > R * R) continue;
+    const y = p.getY(i), ny = Math.max(f.kopiec.dno[i], y - .9 * dt * Math.exp(-d2 / (R * R * .35)));
+    zmiana += y - ny; p.setY(i, ny);
+  }
+  if (zmiana > 0) {
+    p.needsUpdate = true; g.computeVertexNormals();
+    const kier = new THREE.Vector3(pkt.x - camera.position.x, 0, pkt.z - camera.position.z).normalize().negate().applyAxisAngle(new THREE.Vector3(0, 1, 0), (Math.random() - .5) * 1.4);
+    sypnij(pkt, Math.min(8, 2 + Math.round(zmiana * 40)), kier);
+    if (f.stan === 'zakopany') { f.stan = 'odkopywany'; marker(20 + f.id, 'DIG_' + f.id); dbg('kop', 'start kopania', f.tytul); }
+  }
+  // Postęp: ile punktów na wierzchu przedmiotu nie jest już przykryte piaskiem
+  let wolne = 0; for (const [x, y, z] of f.probki) if (wysKopca(f.kopiec, f, x, z) < y + .015) wolne++;
+  f.postep = f.probki.length ? wolne / f.probki.length : 1;
+  if (zmiana > 0) {                                                // wał rośnie razem z postępem, ale nie tam, gdzie już kopano
+    const {start, wal} = f.kopiec;
+    for (let i = 0; i < p.count; i++) if (wal[i] > .004) { const y = p.getY(i), cel = start[i] + wal[i] * f.postep; if (y > start[i] - .01 && y < cel) p.setY(i, cel); }
+    p.needsUpdate = true;
+  }
+  if (!f.odkryty && f.postep >= .7) { f.odkryty = true; odkrycie(f); }
+  return zmiana > 0;
+}
+
+// =================== Moment odkrycia: dźwięk skarbu i złota poświata ===================
+let poglos = null;
+function impulsPoglosu(ac, sek) {
+  const len = ac.sampleRate * sek, buf = ac.createBuffer(2, len, ac.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2.6; }
+  return buf;
+}
+function dzwiekOdkrycia() {
+  if (!audio) return;
+  const {ac, master} = audio, t = ac.currentTime;
+  if (!poglos) { poglos = ac.createConvolver(); poglos.buffer = impulsPoglosu(ac, 3.5); const w = ac.createGain(); w.gain.value = .55; poglos.connect(w).connect(master); }
+  const wyj = ac.createGain(); wyj.gain.value = .9; wyj.connect(master); wyj.connect(poglos);
+  const ton = (f, typ, start, atak, dl, glosn, filtr) => {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = typ; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t + start); g.gain.linearRampToValueAtTime(glosn, t + start + atak); g.gain.exponentialRampToValueAtTime(.0001, t + start + dl);
+    if (filtr) { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(400, t + start); lp.frequency.exponentialRampToValueAtTime(2600, t + start + atak + .4); o.connect(lp).connect(g); } else o.connect(g);
+    g.connect(wyj); o.start(t + start); o.stop(t + start + dl + .1);
+  };
+  ton(73.4, 'sine', 0, .25, 2.8, .32);                                                     // niski oddech pod spodem
+  [293.7, 370, 440, 587.3].forEach((f, i) => { ton(f, 'triangle', .02 * i, .7, 4.8, .07, true); ton(f * 1.004, 'sine', .02 * i, .7, 4.8, .05); });  // ciepły akord D-dur
+  [880, 1174.7, 1480, 1760, 2349.3].forEach((f, i) => { ton(f, 'sine', .35 + i * .13, .01, 1.9, .05); ton(f * 2, 'sine', .35 + i * .13, .01, .8, .012); });  // dzwoneczki
+}
+const aurTex = blyskTex(), aury = [];
+const ISKRY = 70;
+function odkrycie(f) {
+  dbg('znal', 'ODKRYTO', f.tytul);
+  marker(60 + f.id, 'REVEAL_' + f.id);
+  dzwiekOdkrycia();
+  const srodek = new THREE.Box3().setFromObject(f.obiekt).getCenter(new THREE.Vector3());
+  const blask = new THREE.Sprite(new THREE.SpriteMaterial({map: aurTex, color: 0xffd27a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending}));
+  blask.position.copy(srodek); scene.add(blask);
+  const poz = new Float32Array(ISKRY * 3), pred = [];
+  for (let i = 0; i < ISKRY; i++) { const a = Math.random() * Math.PI * 2, r = Math.random() * .8; poz.set([srodek.x + Math.cos(a) * r, srodek.y + Math.random() * .3, srodek.z + Math.sin(a) * r], i * 3); pred.push(.3 + Math.random() * .9); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(poz, 3));
+  const iskry = new THREE.Points(g, new THREE.PointsMaterial({map: aurTex, color: 0xffe3a0, size: .09, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending}));
+  scene.add(iskry);
+  aury.push({blask, iskry, pred, t: 0});
+}
+function auryKlatka(dt) {
+  for (const a of aury) {
+    a.t += dt; const k = a.t / 3.2;                                // poświata wybrzmiewa razem z dźwiękiem
+    a.blask.scale.setScalar(.6 + 3.2 * Math.sin(Math.min(1, k) * Math.PI / 2));
+    a.blask.material.opacity = Math.max(0, 1 - k) ** 1.5;
+    const p = a.iskry.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + a.pred[i] * dt);
+    p.needsUpdate = true; a.iskry.material.opacity = Math.max(0, 1 - k);
+    if (k >= 1) { scene.remove(a.blask, a.iskry); a.iskry.geometry.dispose(); }
+  }
+  for (let i = aury.length - 1; i >= 0; i--) if (aury[i].t >= 3.2) aury.splice(i, 1);
+}
+let trzymany = null, animPodn = 0;
+const ogl = {x: 0, y: 0, zoom: 0, auto: true};                  // obrót i przybliżenie trzymanego przedmiotu
+function podnies(f) {
+  const ponownie = f.stan === 'odlozony'; f.ponownie = ponownie;
+  dbg('znal', ponownie ? 'oglądam ponownie' : 'podniesiono', f.tytul, 'postęp', f.postep.toFixed(2));
+  sprawdz(f.postep >= .7, 'podniesienie przed odkopaniem', f.postep);
+  f.stan = 'podniesiony'; f.blysk.visible = false; trzymany = f; animPodn = 0; Object.assign(ogl, {x: 0, y: 0, zoom: 0, auto: true});
+  f.startPoz = f.obiekt.position.clone(); f.startQ = f.obiekt.quaternion.clone(); f.startPitch = gracz.pitch;
+  document.exitPointerLock?.(); $('celownik').classList.add('brak');
+  if (ponownie) return;
+  marker(30 + f.id, 'FOUND_' + f.id);
+  const nr = ZNALEZISKA.filter(z => z.stan === 'odlozony').length + 1;
+  pokazToast(`Znalezisko ${nr} / ${ZNALEZISKA.length}`, f.tytul);
+}
+function trzymanyKlatka(dt, czas) {
+  if (!trzymany) return;
+  animPodn = Math.min(1, animPodn + dt / 1.6); const e = 1 - (1 - animPodn) ** 3;
+  gracz.pitch = THREE.MathUtils.lerp(trzymany.startPitch, -.06, e);   // widok sam unosi się na wprost, żeby przedmiot nie wchodził w piasek
+  camera.rotation.set(gracz.pitch, gracz.yaw, 0); camera.updateMatrixWorld();
+  const f = trzymany, dyst = (plaski(f) ? 1.9 : 1.3) * (1 - ogl.zoom), przes = kartaOtwarta ? -.6 * dyst : 0;   // przy otwartym dzienniku przedmiot stoi na lewej połowie ekranu
+  if (ogl.auto && !plaski(f)) ogl.y += dt * .35;
+  const cel = new THREE.Vector3(przes, -.05, -dyst).applyMatrix4(camera.matrixWorld);
+  const kolys = ogl.auto ? .05 * Math.sin(czas * .7) : 0;
+  const celQ = camera.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(ogl.x + kolys, ogl.y + (plaski(f) && ogl.auto ? .1 * Math.sin(czas * .4) : 0), 0, 'YXZ')));
+  if (animPodn >= 1 && !f.sekretZnany && (Math.cos(ogl.y) < -.6 || Math.abs(ogl.x) > 1.1) && !ogl.auto) znajdzSekret(f);
+  const wyj = f.startPoz.clone().add(new THREE.Vector3(0, .8 * Math.sin(Math.PI * e), 0));          // wyskakuje z dołu łukiem
+  if (animPodn < 1) { f.obiekt.position.lerpVectors(wyj, cel, e); f.obiekt.quaternion.copy(f.startQ).slerp(celQ, e); }
+  else { const k = 1 - Math.exp(-dt * 10); f.obiekt.position.lerp(cel, k); f.obiekt.quaternion.slerp(celQ, k); }
+}
+let odkladane = [];
+function odloz() {
+  dbg('znal', 'odkładam', trzymany?.tytul);
+  sprawdz(!!trzymany, 'odloz() bez trzymanego przedmiotu');
+  const f = trzymany; if (!f) return; trzymany = null; zamknijDziennik();
+  const ponownie = f.ponownie; f.ponownie = false;
+  if (!ponownie) f.miejsce = PLAZA[ZNALEZISKA.filter(z => z.stan === 'odlozony').length];
+  const [x, z] = f.miejsce;
+  f.stan = 'odlozony'; if (!ponownie) marker(50 + f.id, 'PLACED_' + f.id);
+  const doQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(plaski(f) ? -.12 : 0, Math.atan2(START.x - x, START.z + 3 - z), 0));
+  let y = wysokoscBazowa(x, z) + .8;
+  if (!plaski(f)) {   // przedmiot stawiamy spodem na piasku (godło ma środek wyżej niż waza i z .35 wchodziło w piasek)
+    const p0 = f.obiekt.position.clone(), q0 = f.obiekt.quaternion.clone();
+    f.obiekt.position.set(0, 0, 0); f.obiekt.quaternion.copy(doQ); f.obiekt.updateMatrixWorld(true);
+    y = wysokoscBazowa(x, z) - new THREE.Box3().setFromObject(f.obiekt).min.y + .03;
+    f.obiekt.position.copy(p0); f.obiekt.quaternion.copy(q0); f.obiekt.updateMatrixWorld(true);
+  }
+  odkladane.push({f, od: f.obiekt.position.clone(), odQ: f.obiekt.quaternion.clone(), do: new THREE.Vector3(x, y, z), doQ, t: 0});
+  if (ponownie) return;
+  const zostalo = ZNALEZISKA.filter(z => z.stan !== 'odlozony').length;
+  if (zostalo) wskaz({tekst: zostalo === 1 ? 'Zostało jeszcze jedno znalezisko. Szukaj błysku.' : `Zostały jeszcze ${zostalo} znaleziska. Szukaj błysków.`, sek: 6});
+  if (ZNALEZISKA.every(z => z.stan === 'odlozony')) setTimeout(() => { if (etap === 'cwiczenie') doRefleksji(); }, 2500);
+}
+function odkladaneKlatka(dt) {
+  for (const o of odkladane) { o.t = Math.min(1, o.t + dt / 1.8); const e = o.t * o.t * (3 - 2 * o.t); o.f.obiekt.position.lerpVectors(o.od, o.do, e); o.f.obiekt.quaternion.copy(o.odQ).slerp(o.doQ, e); }
+  odkladane = odkladane.filter(o => o.t < 1);
+}
+
+// =================== Karta z opisem ===================
+// =================== Dziennik odkryć i powiadomienia ===================
+let kartaOtwarta = false, toastT = null;
+function pokazToast(maly, duzy) {
+  $('tMaly').textContent = maly; $('tDuzy').textContent = duzy; $('toast').classList.remove('ukryj');
+  clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.add('ukryj'), 3200);
+}
+// Szkic przedmiotu: model renderowany osobno z normalnymi jako kolorem, potem w 2D krawędzie (Sobel) jako tusz
+// i kreskowanie po stronie odwróconej od światła. Obraz dostaje zamiast tego odbitkę w sepii.
+function szkicModelu(f) {
+  const N = 384, rt = new THREE.WebGLRenderTarget(N, N), kam = new THREE.PerspectiveCamera(28, 1, .01, 60);
+  const sfera = new THREE.Box3().setFromObject(f.obiekt).getBoundingSphere(new THREE.Sphere());
+  const kier = new THREE.Vector3(.9, .55, 1.3).normalize();
+  kam.position.copy(sfera.center).addScaledVector(kier, sfera.radius / Math.sin(THREE.MathUtils.degToRad(14)) * 1.05); kam.lookAt(sfera.center);
+  const warstwy = []; f.obiekt.traverse(o => { warstwy.push([o, o.layers.mask]); o.layers.set(7); }); kam.layers.set(7);
+  const kolor = renderer.getClearColor(new THREE.Color()), alfa = renderer.getClearAlpha(), tlo = scene.background, mapa = renderer.toneMapping;
+  scene.overrideMaterial = new THREE.MeshNormalMaterial(); scene.background = null; renderer.setClearColor(0xffffff, 1); renderer.toneMapping = THREE.NoToneMapping;
+  renderer.setRenderTarget(rt); renderer.render(scene, kam);
+  const px = new Uint8Array(N * N * 4); renderer.readRenderTargetPixels(rt, 0, 0, N, N, px);
+  renderer.setRenderTarget(null); scene.overrideMaterial = null; scene.background = tlo; renderer.setClearColor(kolor, alfa); renderer.toneMapping = mapa;
+  warstwy.forEach(([o, m]) => { o.layers.mask = m; }); rt.dispose();
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), out = g.createImageData(N, N);
+  const P = (x, y) => ((N - 1 - y) * N + x) * 4;                       // readPixels liczy od dołu
+  for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
+    let gx = 0, gy = 0;
+    for (let k = 0; k < 3; k++) {
+      const v = (dx, dy) => px[P(x + dx, y + dy) + k];
+      gx += -v(-1, -1) - 2 * v(-1, 0) - v(-1, 1) + v(1, -1) + 2 * v(1, 0) + v(1, 1);
+      gy += -v(-1, -1) - 2 * v(0, -1) - v(1, -1) + v(-1, 1) + 2 * v(0, 1) + v(1, 1);
+    }
+    const i = P(x, y), tloPx = px[i] > 250 && px[i + 1] > 250 && px[i + 2] > 250;
+    let a = Math.min(1, Math.hypot(gx, gy) / 900);
+    if (!tloPx) { const ny = px[i + 1] / 255; if (ny < .42 && (x + y) % 5 === 0) a = Math.max(a, .45); if (ny < .3 && (x - y + 999) % 5 === 0) a = Math.max(a, .4); }
+    const o = (y * N + x) * 4; out.data[o] = 43; out.data[o + 1] = 29; out.data[o + 2] = 14; out.data[o + 3] = Math.round(255 * Math.pow(a, .8) * (.75 + .25 * Math.random()));
+  }
+  g.putImageData(out, 0, 0); return c.toDataURL();
+}
+function dzwiekKartki() {
+  if (!audio) return;
+  const ac = audio.ac, t = ac.currentTime;
+  [0, .09, .2, .34].forEach((od, i) => {
+    const src = ac.createBufferSource(); src.buffer = audio.krokBuf;
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2200 + Math.random() * 2200; f.Q.value = .8;
+    const gg = ac.createGain(), dl = .07 + Math.random() * .08, v = i === 3 ? .1 : .2;
+    gg.gain.setValueAtTime(0, t + od); gg.gain.linearRampToValueAtTime(v, t + od + .01); gg.gain.exponentialRampToValueAtTime(.001, t + od + dl);
+    src.connect(f).connect(gg).connect(audio.ui); src.start(t + od, Math.random(), dl + .05);
+  });
+}
+let muzykaWpisu = null;
+function grajMuzykeWpisu(f) {
+  if (!f.muzyka) return;                                               // plik w assets/wyspa/muzyka/, opisany w BACKLOG
+  muzykaWpisu = new Audio(A + 'muzyka/' + f.muzyka); muzykaWpisu.volume = .315 * mnoznik(); muzykaWpisu.play().catch(() => {});
+}
+function zatrzymajMuzykeWpisu() {
+  const m = muzykaWpisu; if (!m) return; muzykaWpisu = null;
+  const krok = setInterval(() => { m.volume = Math.max(0, m.volume - .05); if (m.volume <= 0) { clearInterval(krok); m.pause(); } }, 60);
+}
+// Postrzępiony brzeg kartki: wielokąt z drobnymi nierównościami, losowany raz na uruchomienie.
+{
+  const pk = [], d = () => (Math.random() * .7).toFixed(2), n = 34;
+  for (let i = 0; i < n; i++) pk.push(`${(i / n * 100).toFixed(2)}% ${d()}%`);
+  for (let i = 0; i < n; i++) pk.push(`${(100 - d()).toFixed(2)}% ${(i / n * 100).toFixed(2)}%`);
+  for (let i = n; i > 0; i--) pk.push(`${(i / n * 100).toFixed(2)}% ${(100 - d()).toFixed(2)}%`);
+  for (let i = n; i > 0; i--) pk.push(`${d()}% ${(i / n * 100).toFixed(2)}%`);
+  $('dziennik').style.setProperty('--brzeg', `polygon(${pk.join(',')})`);
+}
+function wypelnijDziennik(f) {
+  $('dNaglowek').textContent = `Wpis ${f.id}`; $('dFigura').classList.toggle('zdjecie', plaski(f));
+  if (plaski(f)) { $('dSzkic').src = A + 'obrazy/' + (f.typ === 'obraz' ? 'dziewiata_fala.jpg' : 'stanczyk.jpg'); $('dSzkic').className = 'obraz'; }
+  else { if (!f.szkicUrl) { try { f.szkicUrl = szkicModelu(f); } catch (e) { dbg('blad', 'szkic', e); } } $('dSzkic').src = f.szkicUrl || ''; $('dSzkic').className = ''; }
+  $('dPodpisSzkicu').textContent = f.szkic || '';
+  $('dTytul').textContent = f.tytul; $('dMeta').textContent = f.meta; $('dOpis').textContent = f.opis; $('dZrodlo').textContent = f.zrodlo;
+  const o = $('dOpis'); o.scrollTop = 0; requestAnimationFrame(() => o.classList.toggle('przewin', o.scrollHeight > o.clientHeight + 1));
+  o.onscroll = () => o.classList.toggle('przewin', o.scrollTop + o.clientHeight < o.scrollHeight - 2);
+  $('dDopisek').textContent = f.sekret; $('dDopisek').classList.toggle('brak', !f.sekretZnany); $('dZacheta').classList.toggle('brak', !!f.sekretZnany);
+}
+function otworzDziennik() {
+  const f = trzymany; if (!f || kartaOtwarta || animPodn < .6) return;
+  kartaOtwarta = true; wypelnijDziennik(f); $('dziennik').classList.remove('ukryj'); dzwiekKartki();
+  setTimeout(() => { if (kartaOtwarta && trzymany === f) grajMuzykeWpisu(f); }, 750);   // tło wpisu rusza, gdy kartka się położy
+  if (!f.przeczytany) { f.przeczytany = true; marker(40 + f.id, 'LABEL_' + f.id); }
+  dbg('znal', 'dziennik', f.tytul); $('bOdloz').focus();
+}
+function zamknijDziennik() { if (kartaOtwarta) dzwiekKartki(); zatrzymajMuzykeWpisu(); kartaOtwarta = false; $('dziennik').classList.add('ukryj'); if (tryb === 'gra' && !trzymany) $('celownik').classList.remove('brak'); }
+// Sekret (jak ukryte szczegóły przy oglądaniu przedmiotów w grach przygodowych): widać go dopiero po obróceniu przedmiotu.
+function znajdzSekret(f) {
+  f.sekretZnany = true; marker(70 + f.id, 'SECRET_' + f.id); dbg('znal', 'sekret', f.tytul);
+  pokazToast('Ukryty szczegół', 'Zapisano w dzienniku'); dzwiekPomocy();
+  if (kartaOtwarta) wypelnijDziennik(f);
+}
+$('bOdloz').onclick = odloz;
+$('bCzytaj').onclick = otworzDziennik;
+$('bOdlozT').onclick = () => { if (trzymany && !kartaOtwarta && animPodn >= .6) odloz(); };
+// Oglądanie z bliska: winieta przyciemnia brzegi, na dole duży przycisk F (pieczęć).
+// Wskazówkę o obracaniu widać, dopóki gracz pierwszy raz nie obróci przedmiotu.
+let akcjaDla = null, obracal = false;
+function akcjaKlatka() {
+  const on = tryb === 'gra' && !!trzymany && !kartaOtwarta && animPodn >= .6;
+  document.body.classList.toggle('ogladanie', tryb === 'gra' && !!trzymany);
+  if (!ogl.auto) obracal = true;
+  if (on && akcjaDla !== trzymany) { akcjaDla = trzymany; dzwiekPomocy(); }
+  if (!trzymany) akcjaDla = null;
+  $('aObrot').classList.toggle('brak', obracal);
+  $('akcja').classList.toggle('ukryj', !on);
+}
+function kinoNapis(t) { pomoc(t); }                                // przy paskach kinowych: okno podpowiedzi zjeżdża pod górny pasek
+$('bOgladaj').onclick = zamknijDziennik;
+renderer.domElement.addEventListener('wheel', e => { if (trzymany) { e.preventDefault(); ogl.zoom = Math.max(-.4, Math.min(.55, ogl.zoom - e.deltaY * .0008)); } }, {passive: false});
+
+// =================== Przebieg: menu → przelot → wprowadzenie → ćwiczenie → refleksja → koniec ===================
+let tryb = 'tytul', etap = null, tEtapu = 0, przelot = null;
+// Okno podpowiedzi. [X] w tekście rysuje się jako klawisz. Sygnał gra tylko przy zmianie rodzaju podpowiedzi
+// (klucz), więc licznik „Kopiesz… 40%” nie piszczy co klatkę.
+const pomocEl = $('pomoc');
+let pomocKlucz = null, kolejka = [], wskazowka = null;
+const escHtml = t => t.replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'})[c]);
+function pomoc(tekst, klucz = tekst) {
+  if (!tekst) { if (pomocKlucz !== null) { pomocEl.classList.add('ukryj'); pomocKlucz = null; } return; }
+  const html = escHtml(tekst).replace(/\[([^\]]+)\]/g, '<kbd>$1</kbd>');
+  if (pomocEl.innerHTML !== html) pomocEl.innerHTML = html;
+  if (klucz !== pomocKlucz) { pomocKlucz = klucz; dzwiekPomocy(); dbg('etap', 'podpowiedź', klucz); }
+  pomocEl.classList.remove('ukryj');
+}
+// Wskazówki czasowe: pokazują się po kolei, każda przez `sek` sekund (czas rzeczywisty).
+function wskaz(...lista) { kolejka.push(...lista); }
+function wyczyscWskazowki() { kolejka = []; wskazowka = null; }
+function biezacaWskazowka(teraz) {
+  if (wskazowka && teraz >= wskazowka.do && !(wskazowka.az && !wskazowka.az())) wskazowka = null;
+  if (!wskazowka && kolejka.length) { const w = kolejka.shift(); wskazowka = {...w, do: teraz + w.sek}; }
+  return wskazowka;
+}
+const czasSesji = () => started === null ? 0 : (performance.now() / 1000 - started) * SPEED;
+
+function rozpocznij() {
+  if (tryb !== 'menu') return;
+  startDzwiek(); dzwiekPomocy(); muzykaDo(0, 3.5); document.body.classList.add('kino'); $('menu').classList.add('ukryj'); $('menu').classList.remove('wjazd');
+  started = performance.now() / 1000; marker(1, 'START');
+  etap = 'przelot'; tryb = 'przelot'; wyczyscWskazowki();
+  przelot = {ujecie: -1, t: 0, odP: camera.position.clone(), odQ: camera.quaternion.clone()};
+  if (renderer.xr.isPresenting) Object.assign(przelot, {ujecie: UJECIA.length - 1, t: 1e9});   // w VR bez wymuszonego ruchu kamery
+}
+// Samouczek: kilka ujęć wyspy z twardymi cięciami, kamera powoli jedzie w każdym ujęciu.
+// od/do: pozycja kamery na początku i końcu ujęcia, cel: punkt, na który patrzy.
+const UJECIA = [
+  {sek: 5, od: [31, 7, 20], do: [27, 6, 24], cel: [0, 1, 0],
+   tekst: 'Witaj na Wyspie odkryć. Odpręż się i poczuj jak poszukiwacz skarbów.'},
+  // Kopiec z obrazem od północy, gdzie nie zasłania go wydma. Wysokości liczone od piasku, bo kopiec leży ok. 1,5 m nad morzem.
+  {sek: 6.5, od: [ZNALEZISKA[0].x - 1.3, wysokoscBazowa(ZNALEZISKA[0].x - 1.3, ZNALEZISKA[0].z + 4) + 1.9, ZNALEZISKA[0].z + 4], do: [ZNALEZISKA[0].x - .8, wysokoscBazowa(ZNALEZISKA[0].x - .8, ZNALEZISKA[0].z + 2.9) + 1.5, ZNALEZISKA[0].z + 2.9], cel: [ZNALEZISKA[0].x, wysokoscBazowa(ZNALEZISKA[0].x, ZNALEZISKA[0].z) + .35, ZNALEZISKA[0].z],
+   tekst: 'Stań przy kopcu, przytrzymaj [LPM] i kop. [F] podnosi znalezisko. Obracaj je swobodnie kontrolerem lub myszką, aby dostrzec więcej szczegółów.'},
+];
+const WEJSCIE = 2.6;
+const POMIJANIE = false;                  // decyzja Stevena 2026-12-15: samouczka na razie nie da się pominąć (ENTER)
+// Koniec samouczka: paski schodzą, a kamera w tym samym czasie płynnie zjeżdża do oczu gracza (bez cięcia i bez martwej chwili).
+const ZEJSCIE = 1.8;
+let ruchStart = null;
+function koniecSamouczka() {
+  kinoNapis(''); document.body.classList.remove('kino');             // paski kinowe schodzą: sygnał, że gracz przejmuje sterowanie
+  const doP = new THREE.Vector3(START.x, wysokoscBazowa(START.x, START.z) + OCZY, START.z);
+  const doQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, START.yaw, 0, 'YXZ'));
+  if (renderer.xr.isPresenting) { camera.position.copy(doP); camera.quaternion.copy(doQ); wejscieDoGry(); return; }
+  przelot = {zejscie: {t: 0, odP: camera.position.clone(), odQ: camera.quaternion.clone(), doP, doQ}};
+  dzwiekCiecia();
+}
+function wejscieDoGry() {
+  if (bohater) bohater.widoczny = false;
+  przelot = null; tryb = 'gra'; etap = 'wprowadzenie'; tEtapu = czasSesji();
+  camera.rotation.set(0, START.yaw, 0);
+  $('celownik').classList.remove('brak'); $('hud').classList.remove('brak'); $('panel').classList.remove('brak');
+  pomoc(''); dzwiekPomocy();
+  ruchStart = {x: gracz.x, z: gracz.z, t: performance.now() / 1000}; $('ruchPodp').classList.remove('ukryj');
+  wskaz({tekst: 'Rozejrzyj się za błyskiem nad piaskiem i podejdź bliżej.', sek: 7, az: () => !ruchStart});
+}
+// Duża podpowiedź ruchu na dole znika, gdy gracz zrobi kilka kroków (albo po 12 s).
+function ruchPodpKlatka() {
+  if (!ruchStart) return;
+  if (tryb !== 'gra' || Math.hypot(gracz.x - ruchStart.x, gracz.z - ruchStart.z) > 2.5 || performance.now() / 1000 - ruchStart.t > 12) { ruchStart = null; $('ruchPodp').classList.add('ukryj'); }
+}
+function doCwiczenia() { etap = 'cwiczenie'; tEtapu = czasSesji(); marker(15, 'EXERCISE'); }
+// Refleksja i zamknięcie (wymóg kursu: ok. 30 s refleksji i zakończenia). Paski kinowe wracają: znak, że wyprawa się kończy.
+function doRefleksji() { etap = 'refleksja'; tEtapu = czasSesji(); marker(16, 'REFLECTION'); wyczyscWskazowki();
+  document.body.classList.add('kino'); kinoNapis('Co zobaczyłeś najpierw, zanim wyłoniła się całość? Czy historia z dziennika coś w tym zmieniła?'); }
+function doOutro() { etap = 'outro'; tEtapu = czasSesji(); marker(17, 'OUTRO'); kinoNapis('Fale wracają na brzeg. Posłuchaj ich jeszcze przez chwilę.'); }
+function koniecSesji() {
+  if (started === null) return;
+  marker(2, 'END'); started = null; etap = 'koniec'; wyczyscWskazowki(); pomoc(''); kinoNapis(''); document.body.classList.remove('kino', 'ogladanie'); $('akcja').classList.add('ukryj');
+  document.exitPointerLock?.(); tryb = 'koniec'; $('koniec').classList.remove('ukryj'); $('celownik').classList.add('brak'); $('hud').classList.add('brak');
+}
+function przerwij() {
+  if (started === null) return;
+  marker(4, 'ABORT'); started = null; doMenu();
+}
+function doMenu() {
+  document.body.classList.remove('kino', 'ogladanie'); kinoNapis(''); $('akcja').classList.add('ukryj'); obracal = false; ruchStart = null; $('ruchPodp').classList.add('ukryj');
+  tryb = 'menu'; etap = null; trzymany = null; przelot = null; zamknijDziennik(); wyczyscWskazowki(); pomoc('');
+  ZNALEZISKA.forEach(f => { f.sekretZnany = f.przeczytany = false; }); $('toast').classList.add('ukryj');
+  ['koniec'].forEach(id => $(id).classList.add('ukryj')); pokazMenu();
+  $('celownik').classList.add('brak'); $('hud').classList.add('brak'); $('panel').classList.add('brak');
+  Object.assign(gracz, {x: START.x, z: START.z, yaw: START.yaw, pitch: 0}); resetZnalezisk(); odkladane = [];
+}
+function reset() { if (started !== null) marker(4, 'ABORT'); started = null; marker(5, 'RESET'); doMenu(); }
+$('bRozpocznij').onclick = rozpocznij;
+
+// =================== Ekran tytułowy i menu ===================
+// Tytuł: zbliżenie na uchyloną skrzynię na brzegu, po chwili „Naciśnij dowolny klawisz”.
+// Klawisz uruchamia dźwięk (przeglądarka pozwala dopiero po geście), kamera cofa się i z lewej wjeżdża menu.
+let tytulGotowy = false, introK = 0, bohater = null;
+// Wolna kamera (#kamera) zapisuje własne ujęcia w localStorage, mają pierwszeństwo przed KADRY_INTRO.
+const FOV_GRA = 70;
+// Ujęcia Stevena z 16.12 (wolna kamera): tytuł nad zakopaną ramą Stańczyka, menu na galeon i pomost.
+const KADRY_INTRO = {tytul: {p: [4.06, 2.42, 11.27], l: [2.22, .28, 7.14], fov: 70}, menu: {p: [-11.91, 2.68, -16.55], l: [-15, 2.66, -20.48], fov: 70}};
+const ZAPIS = (() => { try { return JSON.parse(localStorage.getItem('wyspa-kamery')) || {}; } catch { return {}; } })();
+const KAMERY = {...KADRY_INTRO, ...ZAPIS};
+function ustawFov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+// Skrzynia z tytułu: brzeg od strony galeonu, statek i pomost w tle tytułu i menu.
+const BOH = {x: -19.5, z: -22.5}; BOH.y = wysokoscBazowa(BOH.x, BOH.z);
+const BOH_KAT = Math.atan2(-BOH.x, -BOH.z);                         // kierunek od skrzyni w głąb wyspy
+function zbudujBohatera(wzor) {
+  const grupa = wzor.clone(true); grupa.position.set(BOH.x, BOH.y, BOH.z); grupa.rotation.set(.06, BOH_KAT + .5, -.05); scene.add(grupa);
+  grupa.position.y += BOH.y - new THREE.Box3().setFromObject(grupa).min.y - .06;   // środek modelu nie leży na dnie skrzyni: bez tego wisiała nad piaskiem
+  const swiatlo = new THREE.PointLight(0xffc15a, 0, 3.2, 2); swiatlo.position.set(BOH.x, BOH.y + .6, BOH.z); scene.add(swiatlo);
+  const aura = new THREE.Sprite(new THREE.SpriteMaterial({map: blyskTex(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true}));
+  aura.position.set(BOH.x, BOH.y + .55, BOH.z); aura.scale.setScalar(1.4); scene.add(aura);
+  bohater = {grupa, swiatlo, aura, wieko: grupa.getObjectByName('treasure_chest_lid')};
+  const vis = bohater.grupa; Object.defineProperty(bohater, 'widoczny', {set: v => { vis.visible = swiatlo.visible = aura.visible = v; }});
+}
+function bohaterKlatka(czas) {
+  if (!bohater || !bohater.grupa.visible) return;
+  const oddech = .5 + .5 * Math.sin(czas * 1.3);
+  if (bohater.wieko) bohater.wieko.rotation.x = -.32 - .05 * Math.sin(czas * .9);
+  bohater.swiatlo.intensity = 1.6 + 1.2 * oddech; bohater.aura.material.opacity = .45 + .35 * oddech;
+}
+// Kadr menu ma być czysty: krzak nie może wyrosnąć przed kamerą ani przy niej (zasłaniał skrzynię i tekst menu).
+// Klin ±0,9 rad od kierunku patrzenia, do 1,5 m za skrzynię, plus 2,5 m wokół kamery.
+function wKadrzeMenu(x, z) {
+  const a = BOH_KAT - .3, m = KAMERY.menu;
+  const kx = m ? m.p[0] : BOH.x + Math.sin(a) * 6.2, kz = m ? m.p[2] : BOH.z + Math.cos(a) * 6.2;
+  const cx = m ? m.l[0] : BOH.x, cz = m ? m.l[2] : BOH.z;
+  const dx = x - kx, dz = z - kz, d = Math.hypot(dx, dz);
+  if (d < 2.5) return true;
+  const kat = Math.atan2(cx - kx, cz - kz) - Math.atan2(dx, dz);
+  return d < 7.7 && Math.abs(Math.atan2(Math.sin(kat), Math.cos(kat))) < .9;
+}
+function pozaKamery(czas, k) {
+  const t = KAMERY.tytul, m = KAMERY.menu, e = k * k * (3 - 2 * k);
+  const p1 = new THREE.Vector3().fromArray(t.p), p2 = new THREE.Vector3().fromArray(m.p);
+  const kolys = .05 * Math.sin(czas * .3);   // lekki oddech kamery, żeby kadr nie stał martwo
+  camera.position.lerpVectors(p1, p2, e);
+  const luk = Math.min(15, p1.distanceTo(p2) * .35) * Math.sin(Math.PI * e);   // przelot łukiem ponad koronami palm
+  camera.position.y += kolys + luk;
+  camera.lookAt(new THREE.Vector3().fromArray(t.l).lerp(new THREE.Vector3().fromArray(m.l), e).setY(t.l[1] * (1 - e) + m.l[1] * e + kolys + luk * .75));
+  ustawFov(t.fov * (1 - e) + m.fov * e);
+}
+function kameraIntro(czas, dt) {
+  const cel = tryb === 'tytul' ? 0 : 1;
+  introK += Math.sign(cel - introK) * Math.min(Math.abs(cel - introK), dt / 3.2);   // dłużej niż wcześniej: kamera przelatuje ok. 40 m przez wyspę
+  if (kadrTest) kadrTest(); else pozaKamery(czas, introK);
+}
+let kadrTest = null;   // gra.kadr(): próbne ujęcia z Playwright
+
+// Wolna kamera, tylko z #kamera w adresie: Steven sam ustawia ujęcia tytułu i menu, zapis w localStorage.
+// Klawisz K, bo F2 w Vivaldi otwiera szybkie polecenia przeglądarki.
+const WOLNA_DOSTEPNA = FLAGI.includes('kamera');
+addEventListener('hashchange', () => location.reload());   // flagi czytane są raz przy starcie
+const wolna = {wl: false, yaw: 0, pitch: 0, v: 3, klaw: new Set(), info: '', infoDo: 0, odsw: 0};
+const wolnaPanel = document.createElement('pre');
+wolnaPanel.style.cssText = 'position:fixed;top:12px;right:12px;z-index:50;margin:0;padding:10px 14px;background:rgba(8,12,16,.86);color:#f3ead7;font:13px/1.5 ui-monospace,monospace;border:1px solid #5b5448;pointer-events:none;white-space:pre';
+if (WOLNA_DOSTEPNA) document.body.append(wolnaPanel);
+const zaokr = v => Math.round(v * 100) / 100;
+function wolnaTekst() {
+  if (!wolna.wl) return 'K: wolna kamera';
+  const p = camera.position, z = n => ZAPIS[n] ? 'własne' : 'z kodu';
+  return [
+    'WOLNA KAMERA (K wyłącza)',
+    'klik: złap mysz   WASD: ruch   Q/E: dół/góra',
+    'Shift: szybciej   kółko: prędkość   [ ]: kąt widzenia',
+    'T: podgląd tytuł/menu',
+    '1: zapisz jako tytuł   2: zapisz jako menu',
+    'C: kopiuj ustawienia   R: wróć do ujęć z kodu',
+    '',
+    `pozycja ${zaokr(p.x)} ${zaokr(p.y)} ${zaokr(p.z)}   fov ${Math.round(camera.fov)}   prędkość ${zaokr(wolna.v)}`,
+    `tytuł: ${z('tytul')}   menu: ${z('menu')}   widok: ${tryb === 'tytul' ? 'tytuł' : 'menu'}`,
+    performance.now() < wolna.infoDo ? '> ' + wolna.info : '',
+  ].join('\n');
+}
+function wolnaInfo(t) { wolna.info = t; wolna.infoDo = performance.now() + 3000; wolnaPanel.textContent = wolnaTekst(); }
+function wolnaWlacz(on) {
+  wolna.wl = on; wolna.klaw.clear();
+  if (on) { const d = camera.getWorldDirection(new THREE.Vector3()); wolna.yaw = Math.atan2(-d.x, -d.z); wolna.pitch = Math.asin(d.y); }
+  else document.exitPointerLock?.();
+  wolnaPanel.textContent = wolnaTekst();
+}
+function wolnaZapisz(nazwa) {
+  const d = camera.getWorldDirection(new THREE.Vector3());
+  KAMERY[nazwa] = {p: camera.position.toArray().map(zaokr), l: camera.position.clone().addScaledVector(d, 5).toArray().map(zaokr), fov: Math.round(camera.fov)};
+  ZAPIS[nazwa] = KAMERY[nazwa]; localStorage.setItem('wyspa-kamery', JSON.stringify(ZAPIS));
+  wolnaInfo(`zapisano ujęcie ${nazwa === 'tytul' ? 'tytułu' : 'menu'}` + (nazwa === 'menu' ? ' (krzaki z kadru znikną po odświeżeniu)' : ''));
+}
+function wolnaPodglad() {
+  if (tryb === 'menu') {
+    tryb = 'tytul'; introK = 0; $('menu').classList.remove('wjazd'); $('menu').classList.add('ukryj'); $('tytul').classList.remove('ukryj');
+  } else if (tryb === 'tytul') { tryb = 'menu'; introK = 1; pokazMenu(); }
+}
+function wolnaKlatka(dt) {
+  const k = wolna.klaw, v = wolna.v * (k.has('shift') ? 4 : 1) * dt;
+  const przod = new THREE.Vector3(-Math.sin(wolna.yaw) * Math.cos(wolna.pitch), Math.sin(wolna.pitch), -Math.cos(wolna.yaw) * Math.cos(wolna.pitch));
+  const prawo = new THREE.Vector3(Math.cos(wolna.yaw), 0, -Math.sin(wolna.yaw));
+  if (k.has('w')) camera.position.addScaledVector(przod, v);
+  if (k.has('s')) camera.position.addScaledVector(przod, -v);
+  if (k.has('d')) camera.position.addScaledVector(prawo, v);
+  if (k.has('a')) camera.position.addScaledVector(prawo, -v);
+  if (k.has('e')) camera.position.y += v;
+  if (k.has('q')) camera.position.y -= v;
+  camera.lookAt(camera.position.clone().add(przod));
+  if ((wolna.odsw += dt) > .1) { wolna.odsw = 0; wolnaPanel.textContent = wolnaTekst(); }
+}
+if (WOLNA_DOSTEPNA) {
+  wolnaPanel.textContent = wolnaTekst();
+  // Faza przechwytywania: gdy wolna kamera działa, klawisze i kliki nie trafiają do menu ani do ekranu tytułu.
+  addEventListener('keydown', e => {
+    if (e.key.toLowerCase() === 'k' && !e.repeat) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (wolna.wl || ['tytul', 'menu'].includes(tryb)) wolnaWlacz(!wolna.wl);
+      else wolnaInfo('wolna kamera działa na tytule i w menu');
+      return;
+    }
+    if (!wolna.wl) return;
+    e.stopImmediatePropagation();
+    if (e.key === 'Escape') return;   // ESC zwalnia mysz (robi to przeglądarka), nie może wejść do menu ani go zamknąć
+    e.preventDefault();
+    const k = e.key.toLowerCase(); wolna.klaw.add(k);
+    if (e.repeat) return;
+    if (k === '1') wolnaZapisz('tytul');
+    else if (k === '2') wolnaZapisz('menu');
+    else if (k === 't') wolnaPodglad();
+    else if (k === '[' || k === ']') ustawFov(Math.max(20, Math.min(100, camera.fov + (k === ']' ? 2 : -2))));
+    else if (k === 'r') { Object.assign(KAMERY, KADRY_INTRO); delete ZAPIS.tytul; delete ZAPIS.menu; localStorage.removeItem('wyspa-kamery'); wolnaInfo('wrócono do ujęć z kodu'); }
+    else if (k === 'c') {
+      const json = JSON.stringify(KAMERY); console.log('wyspa-kamery', json);
+      navigator.clipboard?.writeText(json).then(() => wolnaInfo('skopiowano, wklej w czacie'), () => wolnaInfo('schowek niedostępny, ustawienia są w konsoli (F12)'));
+    }
+  }, true);
+  addEventListener('keyup', e => { if (wolna.wl) { wolna.klaw.delete(e.key.toLowerCase()); e.stopImmediatePropagation(); } }, true);
+  addEventListener('blur', () => wolna.klaw.clear());
+  for (const typ of ['pointerdown', 'click']) addEventListener(typ, e => {
+    if (!wolna.wl) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (typ === 'click' && document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock?.()?.catch?.(() => {});
+  }, true);
+  addEventListener('mousemove', e => {
+    if (!wolna.wl || document.pointerLockElement !== renderer.domElement) return;
+    wolna.yaw -= e.movementX * .0022 * czulosc; wolna.pitch = Math.max(-1.5, Math.min(1.5, wolna.pitch - e.movementY * .0022 * czulosc));
+  });
+  addEventListener('wheel', e => { if (wolna.wl) wolna.v = Math.max(.2, Math.min(40, wolna.v * (e.deltaY < 0 ? 1.2 : 1 / 1.2))); }, {passive: true});
+}
+const menuBtns = [...document.querySelectorAll('#menu li button, #menu li input')];
+const pauzaBtns = [...document.querySelectorAll('#pauza li button, #pauza li input')];
+[...menuBtns, ...pauzaBtns].forEach(b => {
+  b.addEventListener('focus', dzwiekMenu);
+  b.addEventListener('mouseenter', () => b.focus({preventScroll: true}));
+  if (b.tagName === 'BUTTON') b.addEventListener('click', dzwiekKlik);
+});
+const suwak = $('mGlos');
+function ustawGlos(v, zapisz) {
+  glosOg = Math.max(0, Math.min(1, v)); suwak.value = $('pGlos').value = Math.round(glosOg * 100); $('mGlosW').textContent = $('pGlosW').textContent = suwak.value + '%';
+  if (muzykaWpisu) muzykaWpisu.volume = .315 * mnoznik();
+  glosnosc(true); if (zapisz) try { localStorage.setItem('wyspa-glosnosc', glosOg); } catch (e) { /* bez pamięci przeglądarki */ }
+}
+ustawGlos(glosOg);
+suwak.addEventListener('input', () => { ustawGlos(suwak.value / 100, true); dzwiekMenu(); });
+$('pGlos').addEventListener('input', () => { ustawGlos($('pGlos').value / 100, true); dzwiekMenu(); });
+function ustawCzulosc(v) {
+  czulosc = Math.max(.2, Math.min(2.5, v)); $('pCzul').value = Math.round(czulosc * 100); $('pCzulW').textContent = $('pCzul').value + '%';
+  try { localStorage.setItem('wyspa-czulosc', czulosc); } catch (e) { /* bez pamięci przeglądarki */ }
+}
+ustawCzulosc(czulosc);
+$('pCzul').addEventListener('input', () => { ustawCzulosc($('pCzul').value / 100); dzwiekMenu(); });
+
+// =================== Pauza (ESC w grze) ===================
+// Czas sesji stoi: przy wznowieniu `started` przesuwa się o długość pauzy, więc etapy i markery liczą tylko czas gry.
+let pauzaOd = 0;
+function otworzPauze() {
+  if (tryb !== 'gra' || trzymany || kartaOtwarta) return;
+  tryb = 'pauza'; pauzaOd = performance.now() / 1000; klawisze.clear(); mysz = false; shift = false; przeciag = null;
+  if (zablokowany) document.exitPointerLock?.();
+  $('celownik').classList.add('brak'); dzwiekKlik();
+  $('pauza').classList.remove('ukryj'); requestAnimationFrame(() => $('pauza').classList.add('wjazd'));
+  setTimeout(() => { if (tryb === 'pauza') $('pWznow').focus({preventScroll: true}); }, 60);
+  dbg('etap', 'pauza');
+}
+function ukryjPauze() {
+  if (started !== null) started += performance.now() / 1000 - pauzaOd;
+  $('pauza').classList.add('ukryj'); $('pauza').classList.remove('wjazd'); document.activeElement?.blur?.();
+  tryb = 'gra'; $('celownik').classList.remove('brak');
+}
+function zamknijPauze() {
+  if (tryb !== 'pauza') return;
+  ukryjPauze(); renderer.domElement.requestPointerLock?.()?.catch?.(() => {});   // gdy przeglądarka odmówi, mysz złapie pierwszy klawisz WASD albo klik
+}
+$('pWznow').onclick = zamknijPauze;
+$('pOdNowa').onclick = () => { if (tryb !== 'pauza') return; ukryjPauze(); reset(); rozpocznij(); };
+$('pWyjdz').onclick = () => { if (tryb !== 'pauza') return; ukryjPauze(); przerwij(); };
+$('pSterowanie').onclick = () => pokazSterowanie();
+function pokazMenu() {
+  if (bohater) bohater.widoczny = true;
+  if (wpuszczony) muzykaDo(GLOS_MUZYKI, 3);
+  $('tytul').classList.add('ukryj'); $('menu').classList.remove('ukryj');
+  requestAnimationFrame(() => $('menu').classList.add('wjazd'));
+  setTimeout(() => { if (tryb === 'menu') menuBtns[0].focus({preventScroll: true}); }, 700);
+}
+// „Naciśnij dowolny klawisz”: ten sam dźwięk co kliknięcie w menu. Element <audio> wczytany od razu, bo Web Audio rusza dopiero przy tym klawiszu.
+const dzwiekWejscia = new Audio(A + 'dzwieki/click_menu.mp3'); dzwiekWejscia.preload = 'auto';
+function wejdzDoMenu() {
+  if (tryb !== 'tytul' || !tytulGotowy) return;
+  startDzwiek(); const d = dzwiekWejscia.cloneNode(); d.volume = Math.min(1, .55 * mnoznik()); d.play().catch(() => {}); tryb = 'menu'; pokazMenu();
+}
+addEventListener('pointerdown', () => { if (tryb === 'tytul') wejdzDoMenu(); });
+// Napisy końcowe: przewijają się same, muzyka menu leci od początku. Klawisz albo klik wraca do menu.
+let napisyKoniec = 0;
+function pokazNapisy() {
+  tryb = 'napisy'; dzwiekCiecia();
+  $('menu').classList.remove('wjazd'); $('menu').classList.add('ukryj');
+  const n = $('napisy'), rolka = n.querySelector('.rolka');
+  n.classList.remove('ukryj', 'jedzie');
+  rolka.style.setProperty('--czas', Math.round((rolka.offsetHeight + innerHeight * 1.1) / 80) + 's');   // ok. 80 px na sekundę
+  requestAnimationFrame(() => n.classList.add('jedzie'));
+  muzyka.currentTime = 0; muz.v = 0; muzykaDo(GLOS_MUZYKI, 2);
+  clearTimeout(napisyKoniec);
+}
+function zamknijNapisy() {
+  if (tryb !== 'napisy') return;
+  clearTimeout(napisyKoniec); $('napisy').classList.add('ukryj'); tryb = 'menu'; pokazMenu();
+  setTimeout(() => $('mNapisy').focus({preventScroll: true}), 750);
+}
+$('mNapisy').onclick = pokazNapisy;
+// Sterowanie: osobna plansza z klawiszologią, ESC / Enter / Backspace albo „Powrót” wraca do menu.
+let sterPowrot = 'menu';
+function pokazSterowanie() {
+  sterPowrot = tryb === 'pauza' ? 'pauza' : 'menu';
+  tryb = 'sterowanie'; for (const id of ['menu', 'pauza']) { $(id).classList.remove('wjazd'); $(id).classList.add('ukryj'); }
+  $('sterowanie').classList.remove('ukryj'); setTimeout(() => $('bSterowanieWroc').focus({preventScroll: true}), 50);
+}
+function zamknijSterowanie() {
+  if (tryb !== 'sterowanie') return;
+  $('sterowanie').classList.add('ukryj');
+  if (sterPowrot === 'pauza') {
+    tryb = 'pauza'; $('pauza').classList.remove('ukryj'); requestAnimationFrame(() => $('pauza').classList.add('wjazd'));
+    setTimeout(() => $('pSterowanie').focus({preventScroll: true}), 60); return;
+  }
+  tryb = 'menu'; pokazMenu();
+  setTimeout(() => $('mSterowanie').focus({preventScroll: true}), 750);
+}
+$('mSterowanie').onclick = pokazSterowanie;
+$('bSterowanieWroc').onclick = () => { dzwiekKlik(); zamknijSterowanie(); };
+$('napisy').addEventListener('click', zamknijNapisy);
+$('napisy').addEventListener('animationend', () => { napisyKoniec = setTimeout(zamknijNapisy, 2500); });
+$('bZakoncz').onclick = () => { doMenu(); };
+$('bJeszcze').onclick = () => { doMenu(); setTimeout(rozpocznij, 300); };
+
+function przebieg(dt) {
+  if (tryb === 'przelot' && przelot.zejscie) {
+    const z = przelot.zejscie; z.t = Math.min(1, z.t + dt / ZEJSCIE); const g = 1 - (1 - z.t) ** 3;
+    camera.position.lerpVectors(z.odP, z.doP, g); camera.quaternion.copy(z.odQ).slerp(z.doQ, g);
+    if (z.t >= 1) wejscieDoGry();
+    return;
+  }
+  if (tryb === 'przelot') {
+    przelot.t += dt;
+    if (przelot.ujecie < 0 && przelot.t < WEJSCIE) {               // płynny przelot z menu do pierwszego ujęcia, bez cięcia
+      const u = UJECIA[0], e = przelot.t / WEJSCIE, g = e < .5 ? 4 * e ** 3 : 1 - (-2 * e + 2) ** 3 / 2;
+      const cel = new THREE.PerspectiveCamera(); cel.position.set(...u.od); cel.lookAt(...u.cel);   // kamera, bo lookAt kamery patrzy wzdłuż -z
+      camera.position.lerpVectors(przelot.odP, cel.position, g); camera.quaternion.copy(przelot.odQ).slerp(cel.quaternion, g);
+      if (przelot.t > WEJSCIE * .55 && !przelot.napis) { przelot.napis = true; kinoNapis(u.tekst + (POMIJANIE ? '\n[ENTER] pomiń' : '')); }
+      return;
+    }
+    if (przelot.ujecie < 0 || przelot.t >= UJECIA[przelot.ujecie].sek) {
+      const zMenu = przelot.ujecie < 0;
+      przelot.ujecie++; przelot.t = 0;
+      if (przelot.ujecie >= UJECIA.length) { koniecSamouczka(); return; }
+      if (!zMenu) { dzwiekCiecia(); kinoNapis(UJECIA[przelot.ujecie].tekst + (POMIJANIE ? '\n[ENTER] pomiń' : '')); }
+      dbg('etap', 'ujęcie samouczka', przelot.ujecie + 1);
+    }
+    const u = UJECIA[przelot.ujecie], e = przelot.t / u.sek;
+    camera.position.set(...u.od).lerp(new THREE.Vector3(...u.do), e); camera.lookAt(...u.cel);
+    return;
+  }
+  if (tryb !== 'gra') return;
+  const t = czasSesji(), te = t - tEtapu;
+  if (etap === 'wprowadzenie') {
+    if (te >= T_INTRO) doCwiczenia();
+  } else if (etap === 'cwiczenie' && t >= T_LIMIT_CWICZENIA && !trzymany) doRefleksji();
+  else if (etap === 'refleksja' && te >= T_REFLEKSJA && !trzymany) doOutro();
+  else if (etap === 'outro' && te >= T_OUTRO && !trzymany) koniecSesji();
+  const znal = ZNALEZISKA.filter(f => f.stan === 'odlozony').length;
+  $('hud').innerHTML = `<span class="hEt">Znaleziska</span><span class="hLicz">${znal}<i>/ ${ZNALEZISKA.length}</i></span><span class="hCzas">${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}${SPEED > 1 ? ' · test 10×' : ''}</span>`;
+}
+
+// =================== Menu: kamera krąży nad wyspą ===================
+function kameraMenu(czas) {
+  const a = czas * .045 + 2.2, r = 36;
+  camera.position.set(Math.cos(a) * r, 11 + Math.sin(czas * .1) * 1.5, Math.sin(a) * r);
+  camera.lookAt(0, 1.5, 0);
+}
+
+// =================== Klawiatura ===================
+addEventListener('keydown', e => {
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (!e.repeat) dbg('wejscie', 'klawisz', k, 'tryb=' + tryb);
+  if ('wasd'.includes(k) && k.length === 1) {
+    klawisze.add(k);
+    if (tryb === 'gra' && !zablokowany && !trzymany && !kartaOtwarta && !renderer.xr.isPresenting) renderer.domElement.requestPointerLock?.()?.catch?.(() => {});
+  }
+  if (e.repeat) return;
+  if ($('wejscie').classList.contains('jest') && !wpuszczony) { e.preventDefault(); wpusc(); return; }
+  if (tryb === 'tytul') { e.preventDefault(); wejdzDoMenu(); return; }
+  if (tryb === 'napisy') { e.preventDefault(); zamknijNapisy(); return; }
+  if (tryb === 'pauza') {
+    e.preventDefault();
+    if (k === 'Escape') { if (performance.now() / 1000 - pauzaOd > .3) zamknijPauze(); return; }   // to samo ESC, które zwolniło mysz, nie zamyka pauzy
+    if (['ArrowDown', 'ArrowUp', 's', 'w'].includes(k)) {
+      const i = pauzaBtns.indexOf(document.activeElement), d = (k === 'ArrowDown' || k === 's') ? 1 : -1;
+      pauzaBtns[(i + d + pauzaBtns.length) % pauzaBtns.length].focus(); return;
+    }
+    const el = document.activeElement;
+    if ((el === $('pGlos') || el === $('pCzul')) && ['a', 'd', 'ArrowLeft', 'ArrowRight'].includes(k)) {
+      const plus = k === 'd' || k === 'ArrowRight';
+      if (el === $('pGlos')) ustawGlos(glosOg + (plus ? .05 : -.05), true); else ustawCzulosc(czulosc + (plus ? .1 : -.1));
+      dzwiekMenu(); return;
+    }
+    if ((k === 'Enter' || k === ' ') && el?.tagName === 'BUTTON') el.click();
+    return;
+  }
+  if (tryb === 'sterowanie') { if (['Escape', 'Enter', 'Backspace'].includes(k)) { e.preventDefault(); zamknijSterowanie(); } return; }
+  if (tryb === 'menu' && ['ArrowDown', 'ArrowUp', 's', 'w'].includes(k)) {
+    e.preventDefault(); const i = menuBtns.indexOf(document.activeElement), d = (k === 'ArrowDown' || k === 's') ? 1 : -1;
+    menuBtns[(i + d + menuBtns.length) % menuBtns.length].focus(); return;
+  }
+  if (tryb === 'menu' && document.activeElement === suwak && (k === 'a' || k === 'd')) { e.preventDefault(); ustawGlos(glosOg + (k === 'd' ? .05 : -.05), true); dzwiekMenu(); return; }
+  if (tryb === 'menu') return;                                     // Enter i spacja klikają przycisk z fokusem
+  else if (k === 'Enter' && tryb === 'przelot' && przelot && POMIJANIE) { przelot.ujecie = UJECIA.length - 1; przelot.t = 1e9; }
+  else if (k === 'Escape') { if (kartaOtwarta) { zamknijDziennik(); return; } if (trzymany) { if (animPodn >= .6) odloz(); return; } if (tryb === 'gra') otworzPauze(); else przerwij(); }   // ESC przy oglądaniu odkłada przedmiot
+  else if (k === ' ') { e.preventDefault(); if (tryb === 'gra' && !trzymany && !kartaOtwarta && !skok.h && !skok.v) skok.v = 4.3; }   // skok (ok. 70 cm)
+  else if (k === 't') { if (started !== null) marker(3, 'TEST'); }   // marker testowy (protokół kursu: SPACJA, tu zajęta przez skok)
+  else if (k === 'e') { if (trzymany) return; koniecSesji(); }
+  else if (k === 'r') reset();
+  else if (k === 'm') przelaczDzwiek();
+  else if (k === 'f' && kartaOtwarta) odloz();
+  else if (k === 'f' && trzymany) otworzDziennik();
+  else if (k === 'f') { if (tryb !== 'gra') return; const c = celujKopiec(); if (c && c.f.postep >= .7 && c.f.stan !== 'podniesiony') podnies(c.f); else { const o = celujOdlozony(); if (o) podnies(o); } }
+});
+addEventListener('keyup', e => klawisze.delete(e.key.toLowerCase()));
+function przelaczDzwiek() { dzwiekWl = !dzwiekWl; $('bDzwiek').textContent = 'Dźwięk: ' + (dzwiekWl ? 'wł.' : 'wył.') + ' (M)'; glosnosc(); }
+$('bDzwiek').onclick = przelaczDzwiek; $('bTest').onclick = () => started !== null && marker(3, 'TEST');
+$('bEnd').onclick = koniecSesji; $('bReset').onclick = reset;
+$('bKopiuj').onclick = async () => {
+  const txt = 'czas_s\tt_od_startu_s\tkod\tnazwa\n' + dziennik.map(w => [w.t, w.rel, w.code, w.name].join('\t')).join('\n');
+  try { await navigator.clipboard.writeText(txt); $('bKopiuj').textContent = 'Skopiowano'; } catch { $('bKopiuj').textContent = 'Kopiowanie zablokowane'; }
+  setTimeout(() => $('bKopiuj').textContent = 'Kopiuj dziennik', 1800);
+};
+
+// =================== Debug: sprawdzenia co klatkę, migawka co 5 s, nakładka ===================
+let dbgAcc = 0, dbgSnap = 0, dbgKlatki = 0, fps = 0, dbgPanel = null, poprzEtap = null;
+function debugKlatka(dt) {
+  dbgKlatki++; dbgAcc += dt; dbgSnap += dt;
+  if (etap !== poprzEtap) { dbg('etap', `${poprzEtap} → ${etap}`, 'tryb=' + tryb, 't=' + czasSesji().toFixed(1)); poprzEtap = etap; }
+  if (dbgAcc < .5) return;
+  fps = Math.round(dbgKlatki / dbgAcc); dbgKlatki = 0; dbgAcc = 0;
+  const p = camera.position;
+  sprawdz([p.x, p.y, p.z].every(Number.isFinite), 'kamera ma NaN w pozycji', p.toArray());
+  sprawdz((started !== null) === (['gra', 'przelot', 'pauza'].includes(tryb) || (tryb === 'sterowanie' && sterPowrot === 'pauza')), 'sesja i tryb się rozjechały', {started, tryb});
+  sprawdz(tryb !== 'gra' || Math.hypot(gracz.x, gracz.z) <= R_WYSPY, 'gracz poza wyspą', [gracz.x, gracz.z]);
+  sprawdz(!kartaOtwarta || !!trzymany, 'dziennik otwarty bez trzymanego przedmiotu');
+  sprawdz(!(trzymany && zablokowany), 'kursor przechwycony podczas trzymania');
+  sprawdz(fps > 20 || tryb === 'menu' || tryb === 'tytul', 'niski FPS', fps);
+  for (const f of ZNALEZISKA) if (f.kopiec) {
+    sprawdz(f.postep >= 0 && f.postep <= 1, `postęp poza zakresem: ${f.tytul}`, f.postep);
+    const y = f.kopiec.mesh.geometry.attributes.position;
+    let ok = true; for (let i = 0; i < y.count; i += 97) if (y.getY(i) < f.kopiec.dno[i] - 1e-3) ok = false;
+    sprawdz(ok, `kopiec przebił dno: ${f.tytul}`);
+  }
+  if (!dbgPanel) {
+    dbgPanel = document.createElement('pre');
+    dbgPanel.style.cssText = 'position:fixed;right:12px;top:56px;margin:0;padding:8px 10px;background:rgba(0,0,0,.72);color:#d8f3dc;font:12px/1.4 ui-monospace,monospace;border-radius:8px;pointer-events:none;z-index:9;max-width:46vw;white-space:pre-wrap';
+    document.body.append(dbgPanel);
+  }
+  const cel = tryb === 'gra' ? celujKopiec() : null;
+  dbgPanel.textContent = [
+    `FPS ${fps}   tryb ${tryb}   etap ${etap}`,
+    `t ${czasSesji().toFixed(1)} s   SPEED ${SPEED}x`,
+    `gracz x ${gracz.x.toFixed(1)} z ${gracz.z.toFixed(1)}   yaw ${gracz.yaw.toFixed(2)}`,
+    `cel ${cel ? cel.f.tytul + ' ' + Math.round(cel.f.postep * 100) + '%' : '-'}   mysz ${mysz}   kursor ${zablokowany}`,
+    ...ZNALEZISKA.map(f => `#${f.id} ${f.stan ?? 'ładuje'} ${f.postep !== undefined ? Math.round(f.postep * 100) + '%' : ''}`),
+    `checki: ${bledyCheck.length ? 'BŁĘDY ' + bledyCheck.length + ' (konsola)' : 'OK'}`,
+  ].join('\n');
+  if (dbgSnap >= 5) { dbgSnap = 0; dbg('stan', 'migawka'); console.table(ZNALEZISKA.map(f => ({id: f.id, tytul: f.tytul, stan: f.stan, postep: +(f.postep ?? 0).toFixed(2)}))); }
+}
+window.gra = {sky, skok,
+  glos: () => audio && {master: +audio.master.gain.value.toFixed(3), tlo: +audio.faleG.gain.value.toFixed(3), muzyka: +muzyka.volume.toFixed(3), stan: audio.ac.state},
+  // Próbne ujęcie: kamera i cel (y nad terenem), opcjonalnie przeniesiona skrzynia z tytułu. gra.kadr() bez argumentów wraca do normalnego.
+  kadr: (k, c, b) => {
+    if (!k) { kadrTest = null; return; }
+    if (b && bohater) { const y = wysokoscBazowa(b[0], b[1]); bohater.grupa.position.set(b[0], y + .22, b[1]); bohater.swiatlo.position.set(b[0], y + .6, b[1]); bohater.aura.position.set(b[0], y + .55, b[1]); }
+    kadrTest = () => { camera.position.set(k[0], wysokoscBazowa(k[0], k[2]) + k[1], k[2]); camera.lookAt(c[0], wysokoscBazowa(c[0], c[2]) + c[1], c[2]); };
+  },
+  stan: () => ({tryb, etap, t: +czasSesji().toFixed(1), gracz: {...gracz}, trzymany: trzymany?.tytul ?? null, karta: kartaOtwarta, bledyCheck: [...bledyCheck], fps}),
+  znaleziska: ZNALEZISKA,
+  markery: () => console.table(dziennik),
+  tp: (x, z) => { gracz.x = x; gracz.z = z; dbg('stan', 'teleport', x, z); },
+  patrz: (yaw, pitch = 0) => { gracz.yaw = yaw; gracz.pitch = pitch; return {yaw, pitch}; },   // do testów automatycznych (Playwright)
+  kolizje: () => kolizje.length,
+  odkop: id => {
+    const f = ZNALEZISKA.find(z => z.id === id); if (!f) return 'brak id';
+    const p = f.kopiec.mesh.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, f.kopiec.dno[i]);
+    p.needsUpdate = true; f.kopiec.mesh.geometry.computeVertexNormals(); f.postep = 1; if (f.stan === 'zakopany') f.stan = 'odkopywany';
+    if (!f.odkryty) { f.odkryty = true; odkrycie(f); }
+    gracz.x = f.x; gracz.z = f.z + 2.2; gracz.yaw = 0; gracz.pitch = -.6;
+    dbg('kop', 'odkopano z konsoli', f.tytul); return f.tytul;
+  },
+  skocz: e => { const m = {cwiczenie: doCwiczenia, refleksja: doRefleksji, outro: doOutro, koniec: koniecSesji}; if (!m[e]) return 'cwiczenie | refleksja | outro | koniec'; m[e](); return e; },
+};
+
+// =================== Pętla ===================
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+const zegar = new THREE.Clock();
+const pokazNacisnij = () => setTimeout(() => { tytulGotowy = true; $('nacisnij').classList.add('gotowy'); }, 1200);
+// Muzyka gra od ekranu tytułowego przez menu i sama cichnie przy przejściu do samouczka.
+// Przeglądarka nie puści dźwięku bez gestu: jeśli autoodtwarzanie jest zablokowane, najpierw ekran „Kliknij, żeby wejść”.
+const MUZYKI = {m0: 'menu_jaskinia.ogg', m1: 'menu_skrzynia.ogg', m2: 'menu_piraci.ogg', m3: 'menu_wioska.ogg', m4: 'podwodny_motyw.ogg'};   // do odsłuchu: #m2 itd. w adresie
+const muzyka = new Audio(A + 'muzyka/' + (MUZYKI[FLAGI.find(f => MUZYKI[f])] || MUZYKI.m0)); muzyka.loop = true; muzyka.volume = 0; muzyka.preload = 'auto';
+const GLOS_MUZYKI = .35;
+let muz = {v: 0, cel: 0, tempo: 1};
+function muzykaDo(cel, sek) { muz.cel = cel; muz.tempo = Math.abs(cel - muz.v) / Math.max(.01, sek); if (cel > 0 && muzyka.paused) muzyka.play().catch(() => {}); }
+function muzykaKlatka(dt) {
+  if (muz.v !== muz.cel) muz.v += Math.sign(muz.cel - muz.v) * Math.min(Math.abs(muz.cel - muz.v), muz.tempo * dt);
+  muzyka.volume = Math.max(0, Math.min(1, muz.v * mnoznik()));
+  if (muz.v === 0 && muz.cel === 0 && !muzyka.paused) muzyka.pause();
+}
+let wpuszczony = false;
+function wpusc() {
+  if (wpuszczony) return; wpuszczony = true;
+  startDzwiek(); muzykaDo(GLOS_MUZYKI, 4);
+  const w = $('wejscie'); w.style.opacity = 0; setTimeout(() => w.classList.remove('jest'), 1200);
+  pokazNacisnij();
+}
+$('bWejdz').onclick = wpusc;
+function bramka() {
+  muzyka.play().then(() => { wpuszczony = true; muzykaDo(GLOS_MUZYKI, 4); pokazNacisnij(); })
+    .catch(() => { dbg('audio', 'autoodtwarzanie zablokowane: ekran wejścia'); $('wejscie').classList.add('jest'); $('bWejdz').focus(); });
+}
+const bohaterGotowy = wczytajGLTF(A + 'treasure_chest/treasure_chest_1k.gltf').then(m => { cienie(m); dopasuj(m, 1); zbudujBohatera(m); })
+  .catch(e => dbg('blad', 'skrzynia z tytułu', e));
+Promise.all([gotowe, otoczenieGotowe, bohaterGotowy]).then(() => {
+  $('zaslona').style.opacity = 0; bramka();
+  dbg('zasoby', `wszystko wczytane w ${((performance.now() - T0) / 1000).toFixed(1)} s`, 'palm:', palmy.length);
+  for (const f of ZNALEZISKA) {
+    sprawdz(f.probki.length >= 10, `za mało punktów powierzchni: ${f.tytul}`, f.probki.length);
+    sprawdz(f.kopiec.start.every((v, i) => v >= f.kopiec.dno[i] - 1e-3), `kopiec poniżej dna na starcie: ${f.tytul}`);
+    const zakryte = f.probki.filter(([x, y, z]) => wysKopca(f.kopiec, f, x, z) >= y).length;
+    dbg('zasoby', f.tytul, `punkty: ${f.probki.length}, zakryte piaskiem: ${zakryte}`);
+    sprawdz(zakryte > f.probki.length * .3, `przedmiot prawie nie jest zakopany: ${f.tytul}`, zakryte);
+  }
+}).catch(e => dbg('blad', 'wczytywanie', e));
+setTimeout(() => { $('zaslona').style.opacity = 0; if (!wpuszczony && !$('wejscie').classList.contains('jest')) bramka(); }, 8000);   // gdyby któryś model się nie wczytał
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(zegar.getDelta(), .1), czas = zegar.elapsedTime;
+  sladyKlatka();
+  chmuryU.uT.value = czas; wodaU.uT.value = czas; wodaNorm.offset.set(czas * .012, czas * .007); wodaNorm2.offset.set(-czas * .006, czas * .01);
+  for (const p of palmy) {                                     // wiatr: palma lekko się kołysze
+    const w = Math.sin(czas * .6 + p.faza) * .5 + Math.sin(czas * 1.7 + p.faza * 2) * .2;
+    p.grupa.rotation.z = w * .012; p.korona.rotation.x = Math.sin(czas * .9 + p.faza) * .006;   // model obraca się wokół podstawy: małe kąty
+  }
+  if (statek2) { statek2.position.y = .25 * Math.sin(czas * .4); statek2.rotation.z = .02 * Math.sin(czas * .33); }
+  if (statek) { statek.position.y = .18 * Math.sin(czas * .55); statek.rotation.z = .025 * Math.sin(czas * .42); statek.rotation.x = .01 * Math.sin(czas * .31 + 1); }
+  for (const f of ZNALEZISKA) if (f.blysk && f.blysk.visible) { const s = .35 + .3 * Math.max(0, Math.sin(czas * 2 + f.id * 2)) ** 4; f.blysk.scale.setScalar(s); }
+  przebieg(dt);
+  if (wolna.wl) wolnaKlatka(dt);
+  else if (tryb === 'tytul' || tryb === 'menu' || tryb === 'napisy' || (tryb === 'sterowanie' && sterPowrot === 'menu') || tryb === 'koniec') kameraIntro(czas, dt);
+  else ustawFov(FOV_GRA);
+  bohaterKlatka(czas); muzykaKlatka(dt);
+  kopie = false; let kontekst = null;
+  if (tryb === 'gra') {
+    if (!kartaOtwarta && !trzymany) ruch(dt); else camera.rotation.set(gracz.pitch, gracz.yaw, 0);
+    if (!trzymany && !kartaOtwarta && (etap === 'cwiczenie' || etap === 'wprowadzenie')) {
+      const cel = celujKopiec();
+      if (cel && mysz) kopie = kop(cel, dt);
+      if (cel && cel.f.postep >= .7) kontekst = ['Coś tu jest. [F] albo kliknięcie podnosi znalezisko.', 'odkopane'];
+      else if (cel) kontekst = mysz ? ['Kopiesz… ' + Math.round(cel.f.postep / .7 * 100) + '%', 'kopanie'] : ['Przytrzymaj [LPM], żeby kopać.', 'kopiec'];
+      if (cel && cel.wPrzedmiot && cel.f.postep >= .7 && mysz) podnies(cel.f);
+    }
+    if (!trzymany && !kartaOtwarta && !kontekst) { const o = celujOdlozony(); if (o) kontekst = [`${o.tytul}. [F] weź do ręki i obejrzyj jeszcze raz.`, 'odlozony' + o.id]; }
+    if (kartaOtwarta) pomoc('');
+    else if (trzymany) pomoc('');
+    else if (kontekst) pomoc(...kontekst);
+    else { const w = biezacaWskazowka(performance.now() / 1000); pomoc(w?.tekst); }
+  }
+  trzymanyKlatka(dt, czas); akcjaKlatka(); ruchPodpKlatka(); odkladaneKlatka(dt); czastki(dt); auryKlatka(dt);
+  dzwiekKlatka(czas, kopie);
+  if (DEBUG) debugKlatka(dt);
+  renderer.render(scene, camera);
+});
+}
+</script>
+</body>
+</html>

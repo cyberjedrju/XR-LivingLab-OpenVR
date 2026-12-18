@@ -1,0 +1,31 @@
+Modele otoczenia wyspy: Poly Haven (https://polyhaven.com), licencja CC0 1.0 (domena publiczna).
+Pobrane 2026-12-15 przez API Poly Haven (wersja 1k glTF), potem w Blenderze 5.3 (tryb w tle):
+siatki uproszczone modyfikatorem Decimate, tekstury zmniejszone do 512 px (JPG, PNG tam, gdzie liście mają przezroczystość),
+całość zapisana jako jeden plik GLB.
+
+Plik                        Model Poly Haven              Strona
+ship_pinnace.glb            Ship Pinnace                  https://polyhaven.com/a/ship_pinnace
+modular_wooden_pier.glb     Modular Wooden Pier           https://polyhaven.com/a/modular_wooden_pier
+cannon_01.glb               Cannon 01                     https://polyhaven.com/a/cannon_01
+wooden_barrels_01.glb       Wooden Barrels 01             https://polyhaven.com/a/wooden_barrels_01
+wooden_crate_01.glb         Wooden Crate 01               https://polyhaven.com/a/wooden_crate_01
+wooden_lantern_01.glb       Wooden Lantern 01             https://polyhaven.com/a/wooden_lantern_01
+fern_02.glb                 Fern 02                       https://polyhaven.com/a/fern_02
+anthurium_botany_01.glb     Anthurium Botany 01           https://polyhaven.com/a/anthurium_botany_01
+calathea_orbifolia_01.glb   Calathea Orbifolia 01         https://polyhaven.com/a/calathea_orbifolia_01
+pachira_aquatica_01.glb     Pachira Aquatica 01           https://polyhaven.com/a/pachira_aquatica_01
+
+Licencja: https://creativecommons.org/publicdomain/zero/1.0/
+
+Dodane 16.12.2026 (te same zasady: Poly Haven, CC0, 1k glTF, Decimate do limitu, tekstury 512 px, GLB). Nr = numer w grze (#numery).
+Nr  Plik                        Model Poly Haven         Autorzy                                   Strona
+1   coast_rocks_01.glb          Coast Rocks 01           Rob Tuytel, Rico Cilliers                 https://polyhaven.com/a/coast_rocks_01
+2   coast_rocks_05.glb          Coast Rocks 05           Rob Tuytel                                https://polyhaven.com/a/coast_rocks_05
+3   sand_rocks_small_01.glb     Sand Rocks Small 01      Rob Tuytel, Rico Cilliers                 https://polyhaven.com/a/sand_rocks_small_01
+4   rock_07.glb                 Rock 07                  Jenelle van Heerden                       https://polyhaven.com/a/rock_07
+5   rock_09.glb                 Rock 09                  Jenelle van Heerden                       https://polyhaven.com/a/rock_09
+6   namaqualand_stones_01.glb   Namaqualand Stones 01    Greg Zaal, Jenelle van Heerden            https://polyhaven.com/a/namaqualand_stones_01
+8   wooden_bucket_01.glb        Wooden Bucket 01         James Ray Cock                            https://polyhaven.com/a/wooden_bucket_01
+11  dead_tree_trunk.glb         Dead Tree Trunk          Rob Tuytel                                https://polyhaven.com/a/dead_tree_trunk
+12  dry_branches_medium_01.glb  Dry Branches Medium 01   Rico Cilliers                             https://polyhaven.com/a/dry_branches_medium_01
+15  dutch_ship_medium.glb       Dutch Ship Medium        James Ray Cock, Rico Cilliers, Nicolò Zubbini  https://polyhaven.com/a/dutch_ship_medium

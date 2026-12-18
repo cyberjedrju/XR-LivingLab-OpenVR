@@ -1,0 +1,14 @@
+Kroje pisma dla wersji w Vizardzie (main.py). Te same kroje wczytuje z Google Fonts wersja przeglądarkowa.
+Pobrane 18.12.2026 z fonts.gstatic.com (statyczne pliki TTF podawane przez fonts.googleapis.com/css2),
+teksty licencji z github.com/google/fonts (ofl/<nazwa>/OFL.txt). Licencja: SIL Open Font License 1.1.
+
+Plik                                   Krój, autorzy                                          Licencja
+RobotoCondensed-SemiBold.ttf, -Bold    Roboto Condensed, The Roboto Project Authors           OFL 1.1, OFL_robotocondensed.txt
+PirataOne-Regular.ttf                  Pirata One, Rodrigo Fuenzalida, Nicolas Massi          OFL 1.1, OFL_pirataone.txt
+Fraunces-SemiBold.ttf, -Italic         Fraunces, The Fraunces Project Authors                 OFL 1.1, OFL_fraunces.txt
+Caveat-SemiBold.ttf                    Caveat, The Caveat Project Authors                     OFL 1.1, OFL_caveat.txt
+GreatVibes-Regular.ttf                 Great Vibes, The Great Vibes Pro Project Authors       OFL 1.1, OFL_greatvibes.txt
+CormorantGaramond-SemiBoldItalic.ttf   Cormorant Garamond, the Cormorant Project Authors      OFL 1.1, OFL_cormorantgaramond.txt
+
+Pliki bez zmian. Źródła: https://fonts.google.com/specimen/Roboto+Condensed, .../Pirata+One, .../Fraunces,
+.../Caveat, .../Great+Vibes, .../Cormorant+Garamond

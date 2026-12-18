@@ -1,0 +1,8 @@
+stanczyk.glb = "Wooden art frame - Stańczyk (1862)", drewniana rama z obrazem Jana Matejki „Stańczyk” (1862)
+Autor modelu: Pedro Belthori (https://sketchfab.com/pedrobelthori)
+Źródło: https://sketchfab.com/3d-models/wooden-art-frame-stanczyk-1862-690aa11fdd2348e48f915b01ad2258dc
+Licencja modelu: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), zapisana też w metadanych pliku GLB. Wymaga podania autora: jest w napisach końcowych gry i w rejestrze licencji.
+Obraz: Jan Matejko, „Stańczyk” (1862), Muzeum Narodowe w Warszawie, domena publiczna.
+Obróbka 16.12.2026: Blender 5.3, siatka bez zmian (1024 trójkąty), tekstury zmniejszone do max 1024 px i zapisane jako JPEG, GLB (74,5 MB -> 0,9 MB).
+
+obrazy/stanczyk.jpg = tekstura obrazu wyjęta z modelu, odwrócona w pionie i przeskalowana do 1200 x 880 px (odbitka w Dzienniku odkryć). Obraz w domenie publicznej.

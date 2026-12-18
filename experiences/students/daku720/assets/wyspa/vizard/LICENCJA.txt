@@ -1,0 +1,13 @@
+Zasoby tylko dla wersji w Vizardzie (main.py). Tworzy je narzedzia/generuj_zasoby_vizard.py.
+
+ui/*.png        tekstury interfejsu (gradienty tła menu i pauzy, winieta, kartka dziennika, ikony klawiszy, lupa,
+                błysk, ślad stopy) wygenerowane kodem; własne, GPL-3.0 jak kod projektu
+dzwieki/*.wav   kroki, kopanie, sygnał podpowiedzi, cięcie, kartka, odkrycie: wyrenderowane kodem na wzór
+                dźwięków z Web Audio w web/index.html; własne, GPL-3.0 jak kod projektu
+nagrania/*.wav  kopie nagrań z assets/wyspa/dzwieki i assets/wyspa/muzyka przekonwertowane OGG -> WAV
+                (22 kHz, mono, afconvert), bo Vizard 8 nie odtwarza OGG. Źródło, autor i licencja jak oryginał,
+                patrz assets/wyspa/dzwieki/LICENCJA.txt, assets/wyspa/muzyka i pl/LICENCJE_ZASOBOW.md.
+                UWAGA: tlo_wyspa.wav i menu_jaskinia.wav mają licencję nieustaloną (nie CC0), jak oryginały.
+modele/**/*.glb kopie modeli z assets/wyspa (te same ścieżki, glTF zamienione na GLB): tylko tekstura koloru,
+                rozjaśniona, bez map normalnych, chropowatości i okluzji (narzedzia/modele_vizard.py).
+                Autor i licencja jak oryginał (LICENCJA.txt w folderze oryginału, pl/LICENCJE_ZASOBOW.md).
